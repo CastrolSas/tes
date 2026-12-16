@@ -4467,7 +4467,7 @@ select.select2-hidden-accessible { width: 1px !important; max-width: 1px !import
                             <h2 class="text-base font-bold text-slate-800">List NOO TVD</h2>
                         </div>
                         <div class="flex items-center gap-2">
-                            <span style="font-size:9px;font-weight:700;color:#64748b;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:6px;padding:2px 6px;line-height:1;">v162</span>
+                            <span id="verBadge159" style="font-size:9px;font-weight:700;color:#64748b;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:6px;padding:2px 6px;line-height:1;">v163</span>
                             <button type="button" onclick="loadNoobyTVD(true, false)" class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 text-[10px] font-extrabold shadow-sm transition">↻ Refresh</button>
                         </div>
                     </div>
@@ -5619,6 +5619,7 @@ startAutoRefresh();
             // notifikasi, dan pengumuman. Jika gagal, fallback ke loader individual agar
             // aplikasi tetap berfungsi seperti alur lama.
             window._appBootstrapInFlight = true;
+            checkBackendBuild159(); // Task 159: indikator build backend (badge versi + konsol)
             google.script.run
                 .withSuccessHandler(function(res){
                     window._appBootstrapInFlight = false;
@@ -7671,45 +7672,61 @@ startAutoRefresh();
                 .replace(/'/g, '&#039;');
         }
 
-        // ===== Task 157 (v161): ROSTER SALES/DSR SEMUA AREA UNTUK FILTER =====
-        // Dropdown Filter Sales/DSR di semua bagian kini menampilkan SEMUA
-        // sales/DSR dari semua area (roster server getAllDsrOptions) digabung
-        // dgn nama yang ada pada data yang sedang dimuat - bukan hanya nama
-        // yang kebetulan punya baris data pada bagian tersebut.
+        // ===== Task 157/158/159 (v163): ROSTER SALES/DSR UNTUK FILTER =====
+        // Task 157: roster server getAllDsrOptions digabung dgn nama pada data
+        //   yang dimuat - bukan hanya nama yang kebetulan punya baris data.
+        // Task 158: bila getAllDsrOptions gagal/roster kosong (backend lama
+        //   belum ter-deploy), fallback ke getListSalesOptions agar dropdown
+        //   tetap berisi nama (TARGET PER SALES).
+        // Task 159 (v163): (1) sesuai spec - roster PENUH hanya bila AREA akun
+        //   (sheet ACCOUNT kolom D) kosong ATAU filter Area memilih "Semua
+        //   Area"; akun ber-AREA (kolom D terisi) mendapat roster area-nya
+        //   saja. (2) roster di-cache per-override area. (3) diagnosis konsol
+        //   yang jelas + status build backend (getBackendBuildStamp, ada sejak
+        //   Task 107) pada badge versi - deploy Code.gs yang belum "New
+        //   version" langsung terlihat tanpa membuka editor.
         function _dsrRosterState157() {
-            if (!window._dsrRoster157) window._dsrRoster157 = { loading: false, list: [], pending: [] };
+            if (!window._dsrRoster157) window._dsrRoster157 = { map: {}, pending: {} };
             return window._dsrRoster157;
         }
-        function loadDsrRoster157(cb) {
-            const st = _dsrRosterState157();
-            if (st.list.length) { if (typeof cb === 'function') cb(st.list); return; }
-            if (typeof cb === 'function') st.pending.push(cb);
-            const flush157 = function() {
-                st.loading = false;
-                st.pending.splice(0).forEach(function(fn) { try { fn(st.list); } catch (eCb157) {} });
-            };
-            // Task 158 (v162): bila getAllDsrOptions gagal (mis. backend lama
-            // belum ter-deploy) ATAU hasil kosong, fallback ke
-            // getListSalesOptions agar dropdown Filter Sales/DSR tetap berisi
-            // nama (TARGET PER SALES), tidak kosong.
-            const fallback158 = function() {
-                google.script.run.withSuccessHandler(function(fl) {
-                    st.list = Array.isArray(fl) ? fl : [];
-                    flush157();
-                }).withFailureHandler(function() {
-                    try { console.warn('Task 158: roster Sales/DSR kosong/gagal - pastikan Code.gs v155+ (getAllDsrOptions) sudah ter-deploy dgn New version.'); } catch (eW158) {}
-                    flush157();
-                }).getListSalesOptions('', String(currentUser || ''), String(currentUsernameInput || ''), '');
-            };
-            if (st.loading) return;
-            st.loading = true;
-            google.script.run.withSuccessHandler(function(list) {
-                st.list = Array.isArray(list) ? list : [];
-                if (st.list.length) flush157(); else fallback158();
-            }).withFailureHandler(fallback158).getAllDsrOptions('');
+        // Task 159: override area utk roster - pilihan eksplisit > area akun
+        // (kolom D ACCOUNT terisi) > '' (Semua Area / kolom D kosong).
+        function dsrRosterAreaOv159(ovOpt) {
+            const ex = String(ovOpt == null ? '' : ovOpt).trim().toUpperCase();
+            if (ex) return ex;
+            try { return String(window._adminArea || '').trim().toUpperCase(); } catch (eOv159) { return ''; }
         }
-        function mergeDsrRoster157(dataVals) {
+        function loadDsrRoster157(cb, ovOpt) {
             const st = _dsrRosterState157();
+            const ov = dsrRosterAreaOv159(ovOpt);
+            const bucket = st.map[ov] || (st.map[ov] = { list: [], loading: false, pending: [] });
+            if (bucket.list.length) { if (typeof cb === 'function') cb(bucket.list); return; }
+            if (typeof cb === 'function') bucket.pending.push(cb);
+            const flush159 = function() {
+                bucket.loading = false;
+                bucket.pending.splice(0).forEach(function(fn) { try { fn(bucket.list); } catch (eCb159) {} });
+            };
+            const fallback159 = function() {
+                google.script.run.withSuccessHandler(function(fl) {
+                    bucket.list = Array.isArray(fl) ? fl : [];
+                    try { console.warn('[Roster 159] getAllDsrOptions TIDAK AKTIF di backend - fallback getListSalesOptions (n=' + bucket.list.length + ', ov="' + ov + '"). Deploy Code.gs v157 dgn "New version" agar dropdown berisi semua Sales sheet ACCOUNT kolom A.'); } catch (eW159) {}
+                    flush159();
+                }).withFailureHandler(function() {
+                    try { console.error('[Roster 159] roster Sales/DSR kosong total (getAllDsrOptions & getListSalesOptions gagal/kosong). Cek koneksi atau deploy Code.gs v157 dgn "New version".'); } catch (eW159b) {}
+                    flush159();
+                }).getListSalesOptions('', String(currentUser || ''), String(currentUsernameInput || ''), ov);
+            };
+            if (bucket.loading) return;
+            bucket.loading = true;
+            google.script.run.withSuccessHandler(function(list) {
+                bucket.list = Array.isArray(list) ? list : [];
+                try { console.info('[Roster 159] getAllDsrOptions("' + ov + '") OK, n=' + bucket.list.length); } catch (eL159) {}
+                if (bucket.list.length) flush159(); else fallback159();
+            }).withFailureHandler(fallback159).getAllDsrOptions(ov);
+        }
+        function mergeDsrRoster157(dataVals, ovOpt) {
+            const st = _dsrRosterState157();
+            const bucket = st.map[dsrRosterAreaOv159(ovOpt)];
             const set = {};
             const add = function(v) {
                 const s = String(v == null ? '' : v).trim();
@@ -7717,9 +7734,27 @@ startAutoRefresh();
                 const u = s.toUpperCase();
                 if (!set[u]) set[u] = s;
             };
-            (Array.isArray(st.list) ? st.list : []).forEach(add);
+            (bucket && Array.isArray(bucket.list) ? bucket.list : []).forEach(add);
             (Array.isArray(dataVals) ? dataVals : []).forEach(add);
             return Object.keys(set).map(function(k) { return set[k]; }).sort(function(a, b) { return a.localeCompare(b, 'id'); });
+        }
+        // Task 159: status build backend (getBackendBuildStamp, ada sejak Task
+        // 107 sehingga bekerja juga di backend lama) - badge versi diperbarui
+        // menjadi "v163 | BE vXXX" / "v163 | BE vXXX (LAMA - deploy Code.gs
+        // v157)" + pesan konsol.
+        function checkBackendBuild159() {
+            try {
+                google.script.run.withSuccessHandler(function(bSt) {
+                    const b = String((bSt && bSt.build) || '').trim() || '?';
+                    try { console.info('[Roster 159] build backend aktif: ' + b); } catch (eA159) {}
+                    const badge = document.getElementById('verBadge159');
+                    if (badge) badge.textContent = (b === 'v157' ? 'v163 | BE ' + b : 'v163 | BE ' + b + ' (LAMA - deploy Code.gs v157)');
+                }).withFailureHandler(function() {
+                    try { console.warn('[Roster 159] getBackendBuildStamp tidak tersedia - backend sangat lama. Salin Code.gs v157 ke editor lalu deploy "New version".'); } catch (eC159) {}
+                    const badge = document.getElementById('verBadge159');
+                    if (badge) badge.textContent = 'v163 | BE LAMA';
+                }).getBackendBuildStamp();
+            } catch (e159) {}
         }
 
         // ===== Task 37: SORT TABEL GENERIK (klik header = urut A-Z / Z-A) =====
@@ -9247,11 +9282,16 @@ startAutoRefresh();
             return String(window._adminAlias || currentUsernameInput || '').trim().toUpperCase();
         }
         // Task 123: override area utk halaman Sales - hanya akun admin dgn kolom AREA kosong.
+        // Task 159: sesuai spec - roster/opsi PENUH hanya bila AREA akun (kolom D
+        // sheet ACCOUNT) kosong ATAU filter Area memilih "Semua Area". Prioritas:
+        // pilihan eksplisit Filter Area > area akun (kolom D terisi) > '' (Semua Area).
         function pencapaianAreaOverride() {
             if (!canViewAllPencapaianSales()) return '';
-            if (String(window._adminArea || '').trim() !== '') return '';
             const sel = document.getElementById('pencapaianAreaFilter');
-            return sel ? String(sel.value || '').trim().toUpperCase() : '';
+            const shown = !!(sel && sel.classList && !sel.classList.contains('hidden'));
+            const chosen = sel ? String(sel.value || '').trim().toUpperCase() : '';
+            if (shown && chosen) return chosen;
+            return String(window._adminArea || '').trim().toUpperCase();
         }
         function pencapaianUserKeyLow() {
             const a = pencapaianAreaOverride();
@@ -9351,14 +9391,22 @@ startAutoRefresh();
             // -> fallback ke sumber lama getListSalesOptions agar dropdown Filter
             // Sales tetap berisi nama (TARGET PER SALES, dibatasi Area terpilih).
             const fallback158 = function() {
-                google.script.run.withSuccessHandler(renderOpts158).withFailureHandler(function() {
+                google.script.run.withSuccessHandler(function(fl) {
+                    const flList = Array.isArray(fl) ? fl : [];
+                    try { console.warn('[Roster 159] Pencapaian: getAllDsrOptions TIDAK AKTIF/kosong - fallback getListSalesOptions (n=' + flList.length + ', ov="' + pencapaianAreaOverride() + '"). Deploy Code.gs v157 dgn "New version" agar opsi berisi semua Sales sheet ACCOUNT kolom A.'); } catch (eW159p) {}
+                    renderOpts158(flList);
+                }).withFailureHandler(function() {
+                    try { console.error('[Roster 159] Pencapaian: opsi Sales kosong total (getAllDsrOptions & getListSalesOptions gagal/kosong).'); } catch (eE159p) {}
                     renderOpts158([]);
                 }).getListSalesOptions('', String(currentUser || ''), String(currentUsernameInput || ''), pencapaianAreaOverride()); // Task 121/123: opsi sales dibatasi area
             };
             google.script.run.withSuccessHandler(function(list) {
-                if (Array.isArray(list) && list.length) { renderOpts158(list); return; }
+                if (Array.isArray(list) && list.length) {
+                    try { console.info('[Roster 159] Pencapaian: getAllDsrOptions("' + pencapaianAreaOverride() + '") OK, n=' + list.length); } catch (eL159p) {}
+                    renderOpts158(list); return;
+                }
                 fallback158();
-            }).withFailureHandler(fallback158).getAllDsrOptions(pencapaianAreaOverride()); // Task 157: roster lengkap Sales/DSR semua area (mengikuti Area terpilih bila ada)
+            }).withFailureHandler(fallback158).getAllDsrOptions(pencapaianAreaOverride()); // Task 157/159: roster lengkap Sales/DSR (ikuti lingkup area akun / pilihan Filter Area)
         }
 
         function prefetchPencapaianDetailData(sales, period) {
