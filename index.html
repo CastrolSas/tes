@@ -4467,7 +4467,7 @@ select.select2-hidden-accessible { width: 1px !important; max-width: 1px !import
                             <h2 class="text-base font-bold text-slate-800">List NOO TVD</h2>
                         </div>
                         <div class="flex items-center gap-2">
-                            <span style="font-size:9px;font-weight:700;color:#64748b;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:6px;padding:2px 6px;line-height:1;">v160</span>
+                            <span style="font-size:9px;font-weight:700;color:#64748b;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:6px;padding:2px 6px;line-height:1;">v161</span>
                             <button type="button" onclick="loadNoobyTVD(true, false)" class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 text-[10px] font-extrabold shadow-sm transition">↻ Refresh</button>
                         </div>
                     </div>
@@ -5762,6 +5762,18 @@ startAutoRefresh();
                 });
                 if (currentSales && salesMap[currentSales.toUpperCase()]) salesSelect.val(salesMap[currentSales.toUpperCase()]);
                 refreshSelect2('#filterInputSales');
+                // Task 157: gabung roster semua area agar filter menampilkan SEMUA sales.
+                loadDsrRoster157(function() {
+                    const keepI157 = String(salesSelect.val() || '').trim();
+                    const mergedI157 = mergeDsrRoster157(Object.keys(salesMap).map(function(kk){ return salesMap[kk]; }));
+                    salesSelect.empty().append('<option value="">-- Pilih Sales --</option>');
+                    mergedI157.forEach(function(v) { salesSelect.append(new Option(v, v)); });
+                    if (keepI157) {
+                        const hitI157 = mergedI157.find(function(v){ return String(v).toUpperCase() === keepI157.toUpperCase(); });
+                        if (hitI157) salesSelect.val(hitI157);
+                    }
+                    refreshSelect2('#filterInputSales');
+                });
             }
             renderInputOutletOptions();
         }
@@ -6816,6 +6828,18 @@ startAutoRefresh();
                     const matched = salesValues.find(function(v){ return v.toUpperCase() === previousSales; });
                     salesSelect.value = matched;
                 }
+                // Task 157: gabung roster semua area agar filter menampilkan SEMUA sales.
+                loadDsrRoster157(function() {
+                    const mergedVals157 = mergeDsrRoster157(salesValues);
+                    const keep157 = String(salesSelect.value || '');
+                    salesSelect.innerHTML = '<option value="">Semua Sales</option>' + mergedVals157.map(function(v){ return '<option value="'+escapeHtml(v)+'">'+escapeHtml(v)+'</option>'; }).join('');
+                    const keepUp157 = keep157.toUpperCase();
+                    if (keepUp157) {
+                        for (var mi157 = 0; mi157 < mergedVals157.length; mi157++) {
+                            if (String(mergedVals157[mi157]).toUpperCase() === keepUp157) { salesSelect.value = mergedVals157[mi157]; break; }
+                        }
+                    }
+                });
                 selectedSales = String(salesSelect.value || '').trim().toUpperCase();
             }
 
@@ -7462,9 +7486,18 @@ startAutoRefresh();
             select.classList.toggle('hidden', !isAdmin);
             if (!isAdmin) { select.innerHTML = '<option value="">Semua DSR / Sales</option>'; return; }
             const previous = select.value;
-            const values = [...new Set((globalRiwayatData || []).map(item => String(item.dsr || '').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'id'));
-            select.innerHTML = '<option value="">Semua DSR / Sales</option>' + values.map(v => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('');
-            if (values.includes(previous)) select.value = previous;
+            const renderOpts157 = function(values, keepVal) {
+                select.innerHTML = '<option value="">Semua DSR / Sales</option>' + values.map(v => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('');
+                const keep = String(keepVal === undefined ? previous : keepVal);
+                if (keep && values.indexOf(keep) !== -1) select.value = keep;
+            };
+            // Task 157: render instan dari data, lalu gabung roster semua area agar
+            // filter menampilkan SEMUA sales/DSR (bukan hanya yang punya baris riwayat).
+            renderOpts157([...new Set((globalRiwayatData || []).map(item => String(item.dsr || '').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'id')));
+            loadDsrRoster157(function() {
+                const dataVals = [...new Set((globalRiwayatData || []).map(item => String(item.dsr || '').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'id'));
+                renderOpts157(mergeDsrRoster157(dataVals), String(select.value || ''));
+            });
         }
 
         function populateRiwayatStatusFilter() {
@@ -7636,6 +7669,44 @@ startAutoRefresh();
                 .replace(/>/g, '&gt;')
                 .replace(/"/g, '&quot;')
                 .replace(/'/g, '&#039;');
+        }
+
+        // ===== Task 157 (v161): ROSTER SALES/DSR SEMUA AREA UNTUK FILTER =====
+        // Dropdown Filter Sales/DSR di semua bagian kini menampilkan SEMUA
+        // sales/DSR dari semua area (roster server getAllDsrOptions) digabung
+        // dgn nama yang ada pada data yang sedang dimuat - bukan hanya nama
+        // yang kebetulan punya baris data pada bagian tersebut.
+        function _dsrRosterState157() {
+            if (!window._dsrRoster157) window._dsrRoster157 = { loading: false, list: [], pending: [] };
+            return window._dsrRoster157;
+        }
+        function loadDsrRoster157(cb) {
+            const st = _dsrRosterState157();
+            if (st.list.length) { if (typeof cb === 'function') cb(st.list); return; }
+            if (typeof cb === 'function') st.pending.push(cb);
+            if (st.loading) return;
+            st.loading = true;
+            google.script.run.withSuccessHandler(function(list) {
+                st.list = Array.isArray(list) ? list : [];
+                st.loading = false;
+                st.pending.splice(0).forEach(function(fn) { try { fn(st.list); } catch (eCb157) {} });
+            }).withFailureHandler(function() {
+                st.loading = false;
+                st.pending.splice(0).forEach(function(fn) { try { fn(st.list); } catch (eCb157b) {} });
+            }).getAllDsrOptions('');
+        }
+        function mergeDsrRoster157(dataVals) {
+            const st = _dsrRosterState157();
+            const set = {};
+            const add = function(v) {
+                const s = String(v == null ? '' : v).trim();
+                if (!s || s === '-') return;
+                const u = s.toUpperCase();
+                if (!set[u]) set[u] = s;
+            };
+            (Array.isArray(st.list) ? st.list : []).forEach(add);
+            (Array.isArray(dataVals) ? dataVals : []).forEach(add);
+            return Object.keys(set).map(function(k) { return set[k]; }).sort(function(a, b) { return a.localeCompare(b, 'id'); });
         }
 
         // ===== Task 37: SORT TABEL GENERIK (klik header = urut A-Z / Z-A) =====
@@ -8519,6 +8590,18 @@ startAutoRefresh();
                     const matched = salesValues.find(function(v){ return v.toUpperCase() === previousSales; });
                     salesSelect.value = matched;
                 }
+                // Task 157: gabung roster semua area agar filter menampilkan SEMUA sales.
+                loadDsrRoster157(function() {
+                    const mergedVals157 = mergeDsrRoster157(salesValues);
+                    const keepK157 = String(salesSelect.value || '');
+                    salesSelect.innerHTML = '<option value="">Semua Sales</option>' + mergedVals157.map(function(v){ return '<option value="'+escapeHtml(v)+'">'+escapeHtml(v)+'</option>'; }).join('');
+                    const keepKUp157 = keepK157.toUpperCase();
+                    if (keepKUp157) {
+                        for (var ki157 = 0; ki157 < mergedVals157.length; ki157++) {
+                            if (String(mergedVals157[ki157]).toUpperCase() === keepKUp157) { salesSelect.value = mergedVals157[ki157]; break; }
+                        }
+                    }
+                });
             }
             const selectedSales = salesSelect ? String(salesSelect.value || '').trim().toUpperCase() : '';
             const filtered = globalOutletKontrakData.filter(item =>
@@ -9252,7 +9335,7 @@ startAutoRefresh();
                 _prefetchAllPencapaianSalesPeriods(null);
             }).withFailureHandler(function() {
                 select.innerHTML = '<option value="">Semua Sales</option>';
-            }).getListSalesOptions('', currentUser, currentUsernameInput, pencapaianAreaOverride()); // Task 121/123: opsi sales dibatasi area
+            }).getAllDsrOptions(pencapaianAreaOverride()); // Task 157: roster lengkap Sales/DSR semua area (mengikuti Area terpilih bila ada)
         }
 
         function prefetchPencapaianDetailData(sales, period) {
@@ -10888,7 +10971,7 @@ startAutoRefresh();
         function isHomeAdminView(){return !String(currentUser||'').trim()||String(currentUsernameInput||'').trim().toLowerCase()==='admin';}
         function selectedHomeDsr(){const el=document.getElementById('homeDsrFilter');return isHomeAdminView()&&el?String(el.value||'').trim():'';}
         function resetHomeDsrFilter(){const el=document.getElementById('homeDsrFilter');if(el)el.value='';loadHomeRebuild();}
-        function setupHomeDsrFilter(options){const wrap=document.getElementById('homeDsrFilterWrap'),el=document.getElementById('homeDsrFilter');if(!wrap||!el)return;const show=isHomeAdminView();wrap.classList.toggle('hidden',!show);document.getElementById('tabHome')?.classList.toggle('home-admin-view',show);if(!show)return;const old=el.value;const vals=Array.isArray(options)?options:[];el.innerHTML='<option value="">Semua DSR</option>'+vals.map(v=>'<option value="'+escapeHtml(v)+'">'+escapeHtml(v)+'</option>').join('');if(vals.includes(old))el.value=old;if(el.dataset.bound!=='1'){el.dataset.bound='1';el.addEventListener('change',loadHomeRebuild);}}
+        function setupHomeDsrFilter(options){const wrap=document.getElementById('homeDsrFilterWrap'),el=document.getElementById('homeDsrFilter');if(!wrap||!el)return;const show=isHomeAdminView();wrap.classList.toggle('hidden',!show);document.getElementById('tabHome')?.classList.toggle('home-admin-view',show);if(!show)return;const old=el.value;const vals=Array.isArray(options)?options:[];el.innerHTML='<option value="">Semua DSR</option>'+vals.map(v=>'<option value="'+escapeHtml(v)+'">'+escapeHtml(v)+'</option>').join('');if(vals.includes(old))el.value=old;loadDsrRoster157(function(){const mergedHome157=mergeDsrRoster157(vals);const keepH157=String(el.value||'');el.innerHTML='<option value="">Semua DSR</option>'+mergedHome157.map(v=>'<option value="'+escapeHtml(v)+'">'+escapeHtml(v)+'</option>').join('');if(keepH157){const hitH157=mergedHome157.find(v=>String(v).toUpperCase()===keepH157.toUpperCase());if(hitH157)el.value=hitH157;}});if(el.dataset.bound!=='1'){el.dataset.bound='1';el.addEventListener('change',loadHomeRebuild);}}
         let homeLastLoadedAt = 0, homeLastQueryKey = '', homeWeeklyLastLoadedAt = 0, homeWeeklyLastQueryKey = '';
         let homeWeeklyData=[],homeWeeklySelected=-1,homeStatusRows=[];
         function homeHasCustomMonthYear(){const ms=document.getElementById('homeStatusMonth'),ys=document.getElementById('homeStatusYear');if(!ms||!ys||!ms.options.length)return false;const n=new Date();return Number(ms.value||0)!==n.getMonth()+1||Number(ys.value||0)!==n.getFullYear();}
@@ -13165,6 +13248,19 @@ function _noobyTVDBuildDsrFilter() {
             if (String(sel.options[oi].value).toUpperCase() === old) { sel.value = sel.options[oi].value; break; }
         }
     }
+    // Task 157: gabung roster semua area agar filter menampilkan SEMUA DSR.
+    loadDsrRoster157(function() {
+        const mergedN157 = mergeDsrRoster157(vals);
+        const oldN157 = String(sel.value || '').toUpperCase();
+        sel.innerHTML = '<option value="">Semua DSR</option>' + mergedN157.map(function(v) {
+            return '<option value="' + _noobyTVDEscape(v) + '">' + _noobyTVDEscape(v) + '</option>';
+        }).join('');
+        if (oldN157) {
+            for (let ni157 = 0; ni157 < sel.options.length; ni157++) {
+                if (String(sel.options[ni157].value).toUpperCase() === oldN157) { sel.value = sel.options[ni157].value; break; }
+            }
+        }
+    });
 }
 
 // Task 117: reset Filter DSR ke "Semua DSR".
@@ -15162,6 +15258,10 @@ function populateApprovalFilters() {
     };
     fill(document.getElementById('filterApprovalOutlet'), uniqSorted(globalApprovalData, function(i){ return String(i.outlet || '').trim(); }), 'Semua Outlet');
     fill(document.getElementById('filterApprovalDsr'), uniqSorted(globalApprovalData, function(i){ return String(i.dsr || '').trim(); }), 'Semua DSR / Sales');
+    // Task 157: gabung roster semua area agar filter menampilkan SEMUA sales/DSR.
+    loadDsrRoster157(function() {
+        fill(document.getElementById('filterApprovalDsr'), mergeDsrRoster157(uniqSorted(globalApprovalData, function(i){ return String(i.dsr || '').trim(); })), 'Semua DSR / Sales');
+    });
     fill(document.getElementById('filterApprovalStatus'), uniqSorted(globalApprovalData, function(i){ return String(i.status || 'PENDING').trim().toUpperCase(); }), 'Semua Status');
     const yearSel = document.getElementById('filterApprovalYear');
     if (yearSel) {
@@ -16283,6 +16383,10 @@ function populateTagihanFilters() {
         return [...new Set((arr || []).map(mapper).filter(Boolean))].sort(function(a,b){ return a.localeCompare(b, 'id'); });
     };
     fill(document.getElementById('filterTagihanDsr'), uniqSorted(globalTagihanData, function(i){ return String(i.dsr || '').trim(); }), 'Semua DSR / Sales');
+    // Task 157: gabung roster semua area agar filter menampilkan SEMUA sales/DSR.
+    loadDsrRoster157(function() {
+        fill(document.getElementById('filterTagihanDsr'), mergeDsrRoster157(uniqSorted(globalTagihanData, function(i){ return String(i.dsr || '').trim(); })), 'Semua DSR / Sales');
+    });
     const dsrWrap = document.getElementById('filterTagihanDsrWrap');
     if (dsrWrap) dsrWrap.classList.toggle('hidden', !tagihanIsAdminScope());
 }
