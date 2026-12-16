@@ -4467,7 +4467,7 @@ select.select2-hidden-accessible { width: 1px !important; max-width: 1px !import
                             <h2 class="text-base font-bold text-slate-800">List NOO TVD</h2>
                         </div>
                         <div class="flex items-center gap-2">
-                            <span style="font-size:9px;font-weight:700;color:#64748b;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:6px;padding:2px 6px;line-height:1;">v161</span>
+                            <span style="font-size:9px;font-weight:700;color:#64748b;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:6px;padding:2px 6px;line-height:1;">v162</span>
                             <button type="button" onclick="loadNoobyTVD(true, false)" class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 text-[10px] font-extrabold shadow-sm transition">↻ Refresh</button>
                         </div>
                     </div>
@@ -7684,16 +7684,29 @@ startAutoRefresh();
             const st = _dsrRosterState157();
             if (st.list.length) { if (typeof cb === 'function') cb(st.list); return; }
             if (typeof cb === 'function') st.pending.push(cb);
+            const flush157 = function() {
+                st.loading = false;
+                st.pending.splice(0).forEach(function(fn) { try { fn(st.list); } catch (eCb157) {} });
+            };
+            // Task 158 (v162): bila getAllDsrOptions gagal (mis. backend lama
+            // belum ter-deploy) ATAU hasil kosong, fallback ke
+            // getListSalesOptions agar dropdown Filter Sales/DSR tetap berisi
+            // nama (TARGET PER SALES), tidak kosong.
+            const fallback158 = function() {
+                google.script.run.withSuccessHandler(function(fl) {
+                    st.list = Array.isArray(fl) ? fl : [];
+                    flush157();
+                }).withFailureHandler(function() {
+                    try { console.warn('Task 158: roster Sales/DSR kosong/gagal - pastikan Code.gs v155+ (getAllDsrOptions) sudah ter-deploy dgn New version.'); } catch (eW158) {}
+                    flush157();
+                }).getListSalesOptions('', String(currentUser || ''), String(currentUsernameInput || ''), '');
+            };
             if (st.loading) return;
             st.loading = true;
             google.script.run.withSuccessHandler(function(list) {
                 st.list = Array.isArray(list) ? list : [];
-                st.loading = false;
-                st.pending.splice(0).forEach(function(fn) { try { fn(st.list); } catch (eCb157) {} });
-            }).withFailureHandler(function() {
-                st.loading = false;
-                st.pending.splice(0).forEach(function(fn) { try { fn(st.list); } catch (eCb157b) {} });
-            }).getAllDsrOptions('');
+                if (st.list.length) flush157(); else fallback158();
+            }).withFailureHandler(fallback158).getAllDsrOptions('');
         }
         function mergeDsrRoster157(dataVals) {
             const st = _dsrRosterState157();
@@ -9324,7 +9337,7 @@ startAutoRefresh();
             }
             select.classList.remove('hidden');
             const current = select.value || '';
-            google.script.run.withSuccessHandler(function(list) {
+            const renderOpts158 = function(list) {
                 const salesList = Array.isArray(list) ? list : [];
                 select.innerHTML = '<option value="">Semua Sales</option>' +
                     salesList.map(function(s) {
@@ -9333,9 +9346,19 @@ startAutoRefresh();
                 if (salesList.indexOf(current) !== -1) select.value = current;
                 // Task 37: opsi sales siap -> panaskan cache semua kombinasi sales x periode.
                 _prefetchAllPencapaianSalesPeriods(null);
-            }).withFailureHandler(function() {
-                select.innerHTML = '<option value="">Semua Sales</option>';
-            }).getAllDsrOptions(pencapaianAreaOverride()); // Task 157: roster lengkap Sales/DSR semua area (mengikuti Area terpilih bila ada)
+            };
+            // Task 158 (v162): roster kosong/gagal (backend lama belum ter-deploy)
+            // -> fallback ke sumber lama getListSalesOptions agar dropdown Filter
+            // Sales tetap berisi nama (TARGET PER SALES, dibatasi Area terpilih).
+            const fallback158 = function() {
+                google.script.run.withSuccessHandler(renderOpts158).withFailureHandler(function() {
+                    renderOpts158([]);
+                }).getListSalesOptions('', String(currentUser || ''), String(currentUsernameInput || ''), pencapaianAreaOverride()); // Task 121/123: opsi sales dibatasi area
+            };
+            google.script.run.withSuccessHandler(function(list) {
+                if (Array.isArray(list) && list.length) { renderOpts158(list); return; }
+                fallback158();
+            }).withFailureHandler(fallback158).getAllDsrOptions(pencapaianAreaOverride()); // Task 157: roster lengkap Sales/DSR semua area (mengikuti Area terpilih bila ada)
         }
 
         function prefetchPencapaianDetailData(sales, period) {
