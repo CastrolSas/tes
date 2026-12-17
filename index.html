@@ -3422,6 +3422,8 @@ select.select2-hidden-accessible { width: 1px !important; max-width: 1px !import
 #listRiwayat .rw2-status.rw2-approve{color:#047857;}
 #listRiwayat .rw2-status.rw2-decline{color:#b91c1c;}
 #listRiwayat .rw2-status.rw2-pending{color:#b45309;}
+#listRiwayat .rw2-recheck-banner{display:flex;align-items:center;gap:6px;margin-top:8px;padding:7px 10px;border-radius:10px;background:linear-gradient(135deg,#fffbeb,#fef3c7);border:1px solid #fcd34d;color:#b45309;font-size:10px;font-weight:800;line-height:1.35;}
+#listRiwayat .rw2-recheck-banner .rw2-recheck-ic{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;flex:0 0 16px;font-size:12px;line-height:1;}
 #listRiwayat .rw2-items{margin-top:11px;padding:10px 2px;border-top:1px solid #eef2f7;border-bottom:1px solid #eef2f7;display:flex;flex-direction:column;gap:6px;}
 #listRiwayat .rw2-item{display:flex;align-items:baseline;gap:7px;font-size:11px;line-height:1.55;color:#334155;word-break:break-word;}
 #listRiwayat .rw2-dot{flex:0 0 auto;color:#94a3b8;}
@@ -8968,7 +8970,7 @@ startAutoRefresh();
                 const id = escapeHtml(item.id || '');
                 const status = String(item.status || 'PENDING').toUpperCase();
                 // Task 43: ubah status TIDAK lagi tersedia di halaman Riwayat (pindah ke menu Approval).
-                const action = statusBadge(status);
+                const action = statusBadge(status) + (item.needsRecheck ? '<div class="text-[9px] font-bold text-amber-700 mt-1 whitespace-normal leading-tight">(Perlu Di periksa dan Ubah Status lagi)</div>' : '');
                 const number = startIndex + index + 1;
                 return '<tr class="border-b border-slate-100 hover:bg-emerald-50/50">' +
                     '<td class="px-3 py-2.5 font-bold text-slate-500">#'+number+'</td>' +
@@ -15137,6 +15139,7 @@ function renderRiwayatCards(data) {
                     </div>
                     <span class="rw2-status rw2-${rw2Key}" onclick="event.stopPropagation()">${escapeHtml(status)}</span>
                 </div>
+                ${item.needsRecheck ? '<div class="rw2-recheck-banner" onclick="event.stopPropagation()"><span class="rw2-recheck-ic">\u26A0</span>(Perlu Di periksa dan Ubah Status lagi)</div>' : ''}
                 <div class="rw2-items">${itemsHtml}</div>
                 <div class="rw2-meta">
                     <span>Volume: <b>${escapeHtml(volumeText)}</b></span>
@@ -18594,4 +18597,4 @@ rect[fill="#059669"]{fill:#00a651!important}
 }
 </style>
 </body>
-</html>
+</html>f
