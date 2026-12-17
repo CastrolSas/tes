@@ -7757,10 +7757,10 @@ startAutoRefresh();
             const fallback159 = function() {
                 google.script.run.withSuccessHandler(function(fl) {
                     bucket.list = Array.isArray(fl) ? fl : [];
-                    try { console.warn('[Roster 159] getAllDsrOptions TIDAK AKTIF di backend - fallback getListSalesOptions (n=' + bucket.list.length + ', ov="' + ov + '"). Deploy Code.gs v158 dgn "New version" agar dropdown berisi semua Sales sheet ACCOUNT kolom A.'); } catch (eW159) {}
+                    try { console.warn('[Roster 159] getAllDsrOptions TIDAK AKTIF di backend - fallback getListSalesOptions (n=' + bucket.list.length + ', ov="' + ov + '"). Deploy Code.gs v159 dgn "New version" agar dropdown berisi semua Sales sheet ACCOUNT kolom A.'); } catch (eW159) {}
                     flush159();
                 }).withFailureHandler(function() {
-                    try { console.error('[Roster 159] roster Sales/DSR kosong total (getAllDsrOptions & getListSalesOptions gagal/kosong). Cek koneksi atau deploy Code.gs v158 dgn "New version".'); } catch (eW159b) {}
+                    try { console.error('[Roster 159] roster Sales/DSR kosong total (getAllDsrOptions & getListSalesOptions gagal/kosong). Cek koneksi atau deploy Code.gs v159 dgn "New version".'); } catch (eW159b) {}
                     flush159();
                 }).getListSalesOptions('', String(currentUser || ''), String(currentUsernameInput || ''), ov);
             };
@@ -7786,19 +7786,20 @@ startAutoRefresh();
             (Array.isArray(dataVals) ? dataVals : []).forEach(add);
             return Object.keys(set).map(function(k) { return set[k]; }).sort(function(a, b) { return a.localeCompare(b, 'id'); });
         }
-        // Task 159: status build backend (getBackendBuildStamp, ada sejak Task
-        // 107 sehingga bekerja juga di backend lama) - badge versi diperbarui
-        // menjadi "v164 | BE vXXX" / "v164 | BE vXXX (LAMA - deploy Code.gs
-        // v158)" + pesan konsol.
+        // Task 159/163: badge versi mengecek stamp backend (_BACKEND_BUILD_ = 'v159')
+        // dan menandai "(LAMA - deploy Code.gs v159)" bila backend belum v159.
+        // Task 163: getDamenDownloadData wajib ada di whitelist bridge Code.gs
+        // (CASTROL_BRIDGE_ALLOWED_METHODS_ + fnMap) karena halaman di-host di
+        // GitHub Pages memakai jalur bridge POST, bukan google.script.run native.
         function checkBackendBuild159() {
             try {
                 google.script.run.withSuccessHandler(function(bSt) {
                     const b = String((bSt && bSt.build) || '').trim() || '?';
                     try { console.info('[Roster 159] build backend aktif: ' + b); } catch (eA159) {}
                     const badge = document.getElementById('verBadge159');
-                    if (badge) badge.textContent = (b === 'v158' ? 'v164 | BE ' + b : 'v164 | BE ' + b + ' (LAMA - deploy Code.gs v158)');
+                    if (badge) badge.textContent = (b === 'v159' ? 'v164 | BE ' + b : 'v164 | BE ' + b + ' (LAMA - deploy Code.gs v159)');
                 }).withFailureHandler(function() {
-                    try { console.warn('[Roster 159] getBackendBuildStamp tidak tersedia - backend sangat lama. Salin Code.gs v158 ke editor lalu deploy "New version".'); } catch (eC159) {}
+                    try { console.warn('[Roster 159] getBackendBuildStamp tidak tersedia - backend sangat lama. Salin Code.gs v159 ke editor lalu deploy "New version".'); } catch (eC159) {}
                     const badge = document.getElementById('verBadge159');
                     if (badge) badge.textContent = 'v164 | BE LAMA';
                 }).getBackendBuildStamp();
@@ -9206,7 +9207,7 @@ startAutoRefresh();
             const fallback158 = function() {
                 google.script.run.withSuccessHandler(function(fl) {
                     const flList = Array.isArray(fl) ? fl : [];
-                    try { console.warn('[Roster 159] Pencapaian: getAllDsrOptions TIDAK AKTIF/kosong - fallback getListSalesOptions (n=' + flList.length + ', ov="' + pencapaianAreaOverride() + '"). Deploy Code.gs v158 dgn "New version" agar opsi berisi semua Sales sheet ACCOUNT kolom A.'); } catch (eW159p) {}
+                    try { console.warn('[Roster 159] Pencapaian: getAllDsrOptions TIDAK AKTIF/kosong - fallback getListSalesOptions (n=' + flList.length + ', ov="' + pencapaianAreaOverride() + '"). Deploy Code.gs v159 dgn "New version" agar opsi berisi semua Sales sheet ACCOUNT kolom A.'); } catch (eW159p) {}
                     renderOpts158(flList);
                 }).withFailureHandler(function() {
                     try { console.error('[Roster 159] Pencapaian: opsi Sales kosong total (getAllDsrOptions & getListSalesOptions gagal/kosong).'); } catch (eE159p) {}
