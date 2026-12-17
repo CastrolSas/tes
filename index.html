@@ -8,7 +8,7 @@
   <link rel="shortcut icon" href="./favicon.ico" type="image/x-icon">
   
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, interactive-widget=resizes-content">
     <title>Castrol</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
@@ -3501,7 +3501,116 @@ select.select2-hidden-accessible { width: 1px !important; max-width: 1px !import
     </div>
 </div>
 
-    
+<style id="edit-order-footer-visibility-fix">
+/* =========================================================
+   PERBAIKAN: tombol "Simpan Perubahan" & "Batal" pada modal
+   Edit Order (halaman Riwayat Order) selalu terlihat dan tidak
+   tertutup konten produk maupun keyboard HP.
+   - Kartu modal dipaksa flex kolom: header (tetap) + body
+     (menggulir sendiri) + footer (tetap terlihat).
+   - Footer bersifat sticky di dasar kartu sebagai jaring
+     pengaman bila kartu ikut menggulir di perangkat tertentu.
+   - Tinggi kartu memakai dvh dengan fallback vh (browser lama).
+   ========================================================= */
+#customModal .modern-modal-card{
+  display:flex!important;
+  flex-direction:column!important;
+  overflow:hidden!important;
+  max-height:calc(100dvh - 32px)!important;
+}
+@supports not (height:100dvh){
+  #customModal .modern-modal-card{max-height:calc(100vh - 32px)!important;}
+  @media (max-width:767px){
+    #customModal .modern-modal-card{max-height:calc(100vh - 28px)!important;}
+  }
+}
+#customModal .modern-modal-header{flex:0 0 auto!important;}
+#customModal .modern-modal-body{
+  flex:1 1 auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  overflow-y:auto!important;
+  overflow-x:hidden!important;
+  -webkit-overflow-scrolling:touch;
+}
+#customModal .modern-modal-footer{
+  flex:0 0 auto!important;
+  position:sticky!important;
+  bottom:0!important;
+  z-index:40!important;
+  padding-bottom:calc(11px + env(safe-area-inset-bottom))!important;
+  box-shadow:0 -8px 20px rgba(15,40,24,.10)!important;
+}
+@media (max-width:767px){
+  #customModal .modern-modal-card{max-height:calc(100dvh - 28px)!important;}
+  #customModal .modern-modal-footer{padding-bottom:calc(10px + env(safe-area-inset-bottom))!important;}
+}
+</style>
+
+<style id="approval-edit-label-style">
+/* =========================================================
+   Label "Telah berhasil di Edit..." pada halaman Approval
+   (tampil ketika order yang berstatus APPROVE pernah diedit
+   sehingga status kembali PENDING + butuh pemeriksaan ulang).
+   Teks label:
+   - Login Sales (Nama kolom A sheet ACCOUNT tidak kosong):
+     "Telah berhasil di Edit, Tolong konfirmasi ke SPV dan Admin"
+   - Login Admin / tanpa nama sales:
+     "(Perlu Di periksa dan Ubah Status lagi)"
+   ========================================================= */
+#listApproval .rw2-recheck-banner{
+  display:flex;align-items:flex-start;gap:6px;margin:8px 0 0;padding:7px 10px;
+  border-radius:10px;background:linear-gradient(135deg,#fffbeb,#fef3c7);
+  border:1px solid #fcd34d;color:#b45309;font-size:10px;font-weight:800;line-height:1.4;text-align:left;
+}
+#listApproval .rw2-recheck-banner .rw2-recheck-ic{
+  display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;flex:0 0 16px;font-size:12px;line-height:1;
+}
+#listApproval .ap-recheck-inline{
+  display:inline-block;margin-top:5px;padding:5px 8px;border-radius:9px;
+  background:linear-gradient(135deg,#fffbeb,#fef3c7);border:1px solid #fcd34d;
+  color:#b45309;font-size:9px;font-weight:800;line-height:1.45;white-space:normal;text-align:left;
+}
+</style>
+
+<script id="modal-keyboard-aware-height">
+(function(){
+    // PERBAIKAN tombol tertutup di HP: saat keyboard virtual terbuka, visual
+    // viewport mengecil (terutama iOS/Safari di dalam iframe Apps Script).
+    // Tinggi kartu modal ikut dibatasi agar footer (Batal / Simpan Perubahan)
+    // tetap berada DI ATAS keyboard dan selalu bisa ditekan.
+    try {
+        var vv = window.visualViewport;
+        if (!vv) return;
+        var updateCardHeight = function(){
+            var overlay = document.getElementById('customModal');
+            if (!overlay) return;
+            var card = overlay.querySelector('.modern-modal-card');
+            if (!card) return;
+            var isOpen = overlay.style.display && overlay.style.display !== 'none';
+            if (!isOpen) { if (card.dataset.kbH) { card.style.removeProperty('max-height'); delete card.dataset.kbH; } return; }
+            var kbOpen = vv.height < (window.innerHeight - 80);
+            if (kbOpen) {
+                var h = Math.max(220, Math.round(vv.height - 12));
+                card.style.setProperty('max-height', h + 'px', 'important');
+                card.dataset.kbH = '1';
+            } else if (card.dataset.kbH) {
+                card.style.removeProperty('max-height');
+                delete card.dataset.kbH;
+            }
+        };
+        vv.addEventListener('resize', updateCardHeight);
+        vv.addEventListener('scroll', updateCardHeight);
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', updateCardHeight);
+        } else {
+            updateCardHeight();
+        }
+    } catch (eVvFix) {}
+})();
+</script>
+
+
 
 <!-- PENGUMUMAN AKTIF: hanya muncul setelah login berhasil -->
 <div id="announcementPage" class="pengumuman-page hidden" aria-hidden="true">
@@ -7862,6 +7971,35 @@ startAutoRefresh();
             }).getWhatsAppUrlById(targetId);
         }
 
+        // =====================================================================
+        // Permintaan user: label setelah order di-edit yang selama ini hanya
+        // tampil di halaman Riwayat Order ikut ditampilkan di halaman Approval.
+        // Teks label bergantung pada akun login (sheet ACCOUNT):
+        //   - Login dengan NAMA TIDAK KOSONG (kolom A terisi = Sales/SPV):
+        //     "Telah berhasil di Edit, Tolong konfirmasi ke SPV dan Admin"
+        //   - Login dengan NAMA KOSONG / username admin (akun Admin):
+        //     "(Perlu Di periksa dan Ubah Status lagi)"
+        // Penanda order pernah di-edit tetap dari field needsRecheck (marker
+        // [PERLU DIPERIKSA ULANG] pada NOTE ORDER yang dibuat backend saat
+        // order berstatus APPROVE diedit).
+        // =====================================================================
+        function isSalesNamedLogin(){
+            // Sales = nama (kolom A) terisi DAN bukan akun alias admin
+            // (akun alias admin ditandai window._adminAlias oleh prosesLogin).
+            return String(currentUser || '').trim() !== '' && String(window._adminAlias || '').trim() === '';
+        }
+        function recheckLabelText(){
+            return isSalesNamedLogin()
+                ? 'Telah berhasil di Edit, Tolong konfirmasi ke SPV dan Admin'
+                : '(Perlu Di periksa dan Ubah Status lagi)';
+        }
+        function recheckBannerHtml(){
+            return '<div class="rw2-recheck-banner" onclick="event.stopPropagation()"><span class="rw2-recheck-ic">\u26A0</span>' + escapeHtml(recheckLabelText()) + '</div>';
+        }
+        function recheckInlineHtml(){
+            return '<div class="ap-recheck-inline" onclick="event.stopPropagation()">\u26A0 ' + escapeHtml(recheckLabelText()) + '</div>';
+        }
+
         function editRiwayat(idInput){
             var requestedEditId=String(idInput||'').trim();
             if(!requestedEditId||requestedEditId==='-')return;
@@ -7890,6 +8028,9 @@ startAutoRefresh();
                 return {produk:text,qty:1,satuan:'Pcs'};
             }).filter(function(x){return x.produk;});
             renderEditOrderForm(cached);
+            // Pastikan isi modal dimulai dari atas saat form Edit dibuka agar
+            // semua kolom terlihat dan footer (Batal/Simpan) tetap di posisinya.
+            try{var __mb=document.getElementById('modalBody');if(__mb)__mb.scrollTop=0;}catch(eScrollTop){}
         }
         function getEditOutletOptions(selected){let html='<option value="">-- Pilih Outlet --</option>',seen={};(outletDataList||[]).forEach(function(o){let n=String(o.outlet||'').trim();if(n&&!seen[n]){seen[n]=1;html+='<option value="'+escapeHtml(n)+'" '+(n===String(selected||'')?'selected':'')+'>'+escapeHtml(n)+'</option>';}});if(selected&&!seen[String(selected)])html='<option value="'+escapeHtml(selected)+'" selected>'+escapeHtml(selected)+'</option>'+html.slice(html.indexOf('</option>')+9);return html;}
         function getEditProductOptions(selected,selectedKode){let html='<option value="">-- Pilih Produk --</option>';let selectedText=String(selected||'').trim();let selectedCode=String(selectedKode||'').trim();let found=false;(produkDataList||[]).forEach(function(p){let n=String(p.nama||'').trim();if(!n)return;let kode=String(p.kode||'').trim();let isSelected=(selectedText&&n===selectedText)||(selectedCode&&kode===selectedCode);if(isSelected)found=true;html+='<option value="'+escapeHtml(n)+'" '+(isSelected?'selected':'')+'>'+escapeHtml(n)+' ('+Number(p.liter||0)+'L | Rp '+Number(p.harga||0).toLocaleString('id-ID')+')</option>';});if(selectedText&&!found){html+='<option value="'+escapeHtml(selectedText)+'" selected>'+escapeHtml(selectedText)+' (Produk saat ini)</option>';}return html;}
@@ -7902,14 +8043,23 @@ startAutoRefresh();
             // Hancurkan instance select2 lama agar rapi saat daftar dirender ulang.
             try{if(window.jQuery&&window.jQuery.fn&&window.jQuery.fn.select2){window.jQuery(b).find('select.searchable-select').each(function(){const $el=window.jQuery(this);if($el.hasClass('select2-hidden-accessible')){$el.select2('destroy');}});}}catch(eDes2){}
             if(!editOrderItems.length){b.innerHTML='<div class="text-xs text-slate-400 text-center py-3 border border-dashed border-slate-200 rounded-xl bg-white">Belum ada produk.</div>';return;}
+            // Permintaan user: SETIAP pemilihan produk diberi kolom pencarian.
+            // - Bila select2 tersedia: kotak pencarian tampil di dropdown select2
+            //   (minimumResultsForSearch:0 agar selalu muncul walau pilihan sedikit).
+            // - Bila select2 gagal dimuat (CDN terblokir): setiap item diberi kolom
+            //   pencarian tersendiri (filterEditProductOptions) sehingga pencarian
+            //   produk tetap tersedia.
+            const useSel2=!!(window.jQuery&&window.jQuery.fn&&window.jQuery.fn.select2);
             b.innerHTML=editOrderItems.map(function(it,i){
                 const satuanNorm=String(it.satuan==null?'':it.satuan).trim().toUpperCase();
                 const isPcs=satuanNorm!=='DUS';
+                const searchHtml=useSel2?'':'<input type="text" id="editProdSearch'+i+'" placeholder="Cari produk..." class="w-full border border-slate-200 rounded-xl px-3 py-2 bg-white text-xs mb-1.5" oninput="filterEditProductOptions('+i+')">';
                 return '<div class="border border-slate-200 rounded-xl p-2.5 mb-2 bg-slate-50">'
                     +'<div class="flex items-center justify-between mb-1.5">'
                         +'<span class="text-[9px] font-extrabold uppercase tracking-wider text-slate-400">Item '+(i+1)+'</span>'
                         +'<button type="button" onclick="removeEditProduct('+i+')" title="Hapus item ini" aria-label="Hapus item '+(i+1)+'" class="w-7 h-7 inline-flex items-center justify-center rounded-lg border border-red-200 bg-white text-red-500 hover:bg-red-50 transition text-xs leading-none">&#10005;</button>'
                     +'</div>'
+                    +searchHtml
                     +'<select id="editProd'+i+'" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 bg-white text-xs searchable-select">'+getEditProductOptions(it.produk,it.kode)+'</select>'
                     +'<div class="grid grid-cols-2 gap-2 mt-2">'
                         +'<div><label class="block text-[10px] font-bold text-slate-600 mb-1">Qty</label><input id="editQty'+i+'" type="number" min="1" value="'+Number(it.qty||1)+'" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 bg-white text-xs"></div>'
@@ -7924,16 +8074,36 @@ startAutoRefresh();
                 +'</div>';
             }).join('');
             // Task 83: dropdown produk diberi pencarian (select2) seperti Input Order step 2.
+            // Permintaan user (lanjutan): kotak pencarian WAJIB selalu tampil pada
+            // setiap pemilihan produk (minimumResultsForSearch:0).
             try{
-                if(window.jQuery&&window.jQuery.fn&&window.jQuery.fn.select2){
+                if(useSel2){
                     const $modal=window.jQuery('#customModal');
                     window.jQuery(b).find('select.searchable-select').each(function(){
                         const $el=window.jQuery(this);
                         if($el.hasClass('select2-hidden-accessible'))return;
-                        $el.select2({width:'100%',dropdownParent:$modal,placeholder:'-- Pilih Produk --'});
+                        $el.select2({
+                            width:'100%',
+                            dropdownParent:$modal,
+                            placeholder:'-- Pilih Produk --',
+                            minimumResultsForSearch:0,
+                            language:{noResults:function(){return 'Produk tidak ditemukan.';}}
+                        });
                     });
                 }
             }catch(eSel2){console.warn('Select2 edit order tidak tersedia, memakai select biasa.',eSel2);}
+        }
+        // Pencarian produk manual per item (fallback tanpa select2): menyaring
+        // opsi dropdown berdasarkan teks yang diketik pada kolom pencarian.
+        function filterEditProductOptions(i){
+            const inp=document.getElementById('editProdSearch'+i);
+            const sel=document.getElementById('editProd'+i);
+            if(!inp||!sel)return;
+            const q=String(inp.value||'').trim().toLowerCase();
+            Array.prototype.forEach.call(sel.options,function(o,idx){
+                if(idx===0){o.hidden=false;return;} // opsi placeholder selalu tampil
+                o.hidden=q?(String(o.textContent||'').toLowerCase().indexOf(q)===-1):false;
+            });
         }
         // Simpan nilai yang sedang diketik pada form sebelum daftar produk dirender ulang.
         function syncEditOrderProductsFromForm(){
@@ -7953,11 +8123,20 @@ startAutoRefresh();
         function addEditProduct(){
             // Ambil dahulu isian produk sebelumnya agar tidak hilang saat render ulang.
             syncEditOrderProductsFromForm();
-            if(Array.isArray(produkDataList)&&produkDataList.length){editOrderItems.push({produk:'',qty:1,satuan:'Pcs'});renderEditOrderProducts();return;}
+            // Permintaan user: item kosong yang siap diisi muncul di PALING ATAS
+            // daftar (bukan di bawah) sehingga langsung terlihat tanpa menggulir.
+            var addRowAtTop=function(){
+                editOrderItems.unshift({produk:'',qty:1,satuan:'Pcs'});
+                renderEditOrderProducts();
+                try{
+                    var b=document.getElementById('editProducts');
+                    if(b)b.scrollIntoView({block:'start',behavior:'smooth'});
+                }catch(eScroll){}
+            };
+            if(Array.isArray(produkDataList)&&produkDataList.length){addRowAtTop();return;}
             google.script.run.withSuccessHandler(function(list){
                 produkDataList=Array.isArray(list)?list:[];
-                editOrderItems.push({produk:'',qty:1,satuan:'Pcs'});
-                renderEditOrderProducts();
+                addRowAtTop();
             }).withFailureHandler(function(){
                 showModal('Gagal','Master produk tidak dapat dimuat.');
             }).getListProduk();
@@ -8970,7 +9149,7 @@ startAutoRefresh();
                 const id = escapeHtml(item.id || '');
                 const status = String(item.status || 'PENDING').toUpperCase();
                 // Task 43: ubah status TIDAK lagi tersedia di halaman Riwayat (pindah ke menu Approval).
-                const action = statusBadge(status) + (item.needsRecheck ? '<div class="text-[9px] font-bold text-amber-700 mt-1 whitespace-normal leading-tight">(Perlu Di periksa dan Ubah Status lagi)</div>' : '');
+                const action = statusBadge(status) + (item.needsRecheck ? '<div class="text-[9px] font-bold text-amber-700 mt-1 whitespace-normal leading-tight">'+escapeHtml(recheckLabelText())+'</div>' : '');
                 const number = startIndex + index + 1;
                 return '<tr class="border-b border-slate-100 hover:bg-emerald-50/50">' +
                     '<td class="px-3 py-2.5 font-bold text-slate-500">#'+number+'</td>' +
@@ -15139,7 +15318,7 @@ function renderRiwayatCards(data) {
                     </div>
                     <span class="rw2-status rw2-${rw2Key}" onclick="event.stopPropagation()">${escapeHtml(status)}</span>
                 </div>
-                ${item.needsRecheck ? '<div class="rw2-recheck-banner" onclick="event.stopPropagation()"><span class="rw2-recheck-ic">\u26A0</span>(Perlu Di periksa dan Ubah Status lagi)</div>' : ''}
+                ${item.needsRecheck ? recheckBannerHtml() : ''}
                 <div class="rw2-items">${itemsHtml}</div>
                 <div class="rw2-meta">
                     <span>Volume: <b>${escapeHtml(volumeText)}</b></span>
@@ -15535,6 +15714,8 @@ function renderApprovalCards(data) {
             // nama outlet keluar kartu (tombol melipat ke baris kedua).
             '<div class="shrink-0 tg-card-status-wrap" onclick="event.stopPropagation()">' + statusCell + '</div>' +
             '</div>' +
+            // Permintaan user: label hasil edit order tampil juga di halaman Approval.
+            (item.needsRecheck ? recheckBannerHtml() : '') +
             '<div class="riwayat-card-products"><div class="riwayat-card-label">PRODUK</div><div class="riwayat-card-product-text">' + productText + '</div></div>' +
             '<div class="riwayat-card-summary">' +
             '<div class="riwayat-card-stat"><span class="riwayat-card-label">VOLUME</span><strong>' + volumeText + '</strong></div>' +
@@ -15569,7 +15750,7 @@ function renderApprovalTable(data) {
         return '<tr onclick="lihatDetail(\'' + id + '\',\'approval\')" class="border-b border-slate-100 hover:bg-emerald-50/50 cursor-pointer" title="Klik untuk melihat detail order">' +
             '<td class="px-3 py-2.5 font-bold text-slate-500">#' + number + '</td>' +
             '<td class="px-3 py-2.5 whitespace-nowrap">' + escapeHtml(item.tanggal || '-') + '</td>' +
-            '<td class="px-3 py-2.5 font-bold text-slate-700">' + escapeHtml(item.outlet || '-') + '<div class="text-[9px] text-slate-400 font-normal">DSR: ' + escapeHtml(item.dsr || '-') + '</div></td>' +
+            '<td class="px-3 py-2.5 font-bold text-slate-700">' + escapeHtml(item.outlet || '-') + '<div class="text-[9px] text-slate-400 font-normal">DSR: ' + escapeHtml(item.dsr || '-') + '</div>' + (item.needsRecheck ? recheckInlineHtml() : '') + '</td>' +
             '<td class="px-3 py-2.5 text-slate-600">' + productText + '</td>' +
             '<td class="px-3 py-2.5 text-right font-semibold">' + escapeHtml(item.volume || '0') + ' L</td>' +
             '<td class="px-3 py-2.5 text-right font-semibold">Rp ' + Number(item.value || 0).toLocaleString('id-ID') + '</td>' +
@@ -18597,4 +18778,4 @@ rect[fill="#059669"]{fill:#00a651!important}
 }
 </style>
 </body>
-</html>f
+</html>
