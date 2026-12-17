@@ -4189,7 +4189,7 @@ select.select2-hidden-accessible { width: 1px !important; max-width: 1px !import
                             <h2 class="text-base font-bold text-slate-800">Approval Order</h2>
                             <span id="approvalCount" class="text-[11px] font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">0 transaksi</span>
                         </div>
-                        <!-- Task 162: tombol Download Damen (.xlsx dgn filter tanggal & status) -->
+                        <!-- Task 162/163: tombol Download Damen (.xlsx, sumber sheet DAMEN/DAMEN APPROVE, filter tanggal & status) -->
                         <button type="button" id="btnDownloadDamen" onclick="openDownloadDamenModal()"
                                 class="shrink-0 inline-flex items-center gap-1.5 bg-emerald-700 hover:bg-emerald-800 text-white py-2 px-3 rounded-xl text-[10px] font-extrabold shadow-sm transition"
                                 title="Download data Damen (.xlsx) dengan filter tanggal dan status" aria-label="Download Damen">
@@ -12508,57 +12508,134 @@ if(tab==='tagihan')loadTagihan(false, true);
             }
         }
 
-        // ===== Task 162: Download Damen dari halaman Approval (file .xlsx ASLI) =====
+        // ===== Task 162/163: Download Damen dari halaman Approval (file .xlsx ASLI) =====
         // Tombol "Download Damen" membuka modal opsi berisi Tanggal Dari,
-        // Tanggal Sampai, dan Status. Data diambil dari globalApprovalData
-        // (sumber sama dengan halaman Approval = sheet INPUT + DAMEN via
-        // getRiwayatOrder), difilter berdasarkan rentang tanggal (inklusif)
-        // dan status, lalu dirakit menjadi file .xlsx asli memakai builder
-        // yang sama dengan Export Excel Customer (Task 96) - tanpa backend.
+        // Tanggal Sampai, dan Status. PERMINTAAN USER (Task 163): sumber data
+        // dibaca LANGSUNG dari sheet, bukan dari cache Approval:
+        //   - Status APPROVE           -> sheet "DAMEN APPROVE" (arsip transaksi APPROVE),
+        //   - Status lain (PENDING/DECLINE/..) -> sheet "DAMEN",
+        //   - Semua Status             -> gabungan sheet "DAMEN" + "DAMEN APPROVE".
+        // Format file mengikuti sheet apa adanya: backend getDamenDownloadData()
+        // mengirim header (baris 1 sheet) + getDisplayValues() (tampilan kolom
+        // persis seperti di sheet) + ISO tanggal kolom DATE terparse untuk
+        // filter rentang tanggal (inklusif); frontend hanya memilih sumber
+        // sesuai status, memfilter, lalu merakit file .xlsx asli memakai
+        // builder yang sama dengan Export Excel Customer (Task 96).
+        var globalDamenDownloadData = null; // { data:{success,damen,approve}, at } atau { error }
+        var _damenDlFetching = false;
+
+        function _damenDlStatusUpper() {
+            return String((document.getElementById('dlDamenStatus') || {}).value || '').trim().toUpperCase();
+        }
+
+        // Task 163: susun bagian sumber baris sesuai status terpilih.
+        function _damenDlSourceParts() {
+            const d = globalDamenDownloadData && globalDamenDownloadData.data;
+            if (!d || !d.success) return [];
+            const status = _damenDlStatusUpper();
+            const parts = [];
+            // Semua Status (kosong) atau APPROVE -> sheet "DAMEN APPROVE".
+            if (!status || status === 'APPROVE') {
+                if (d.approve && Array.isArray(d.approve.rows) && d.approve.rows.length) parts.push({ sheet: 'DAMEN APPROVE', src: d.approve, statusFilter: status || '' });
+            }
+            // Semua Status (kosong) atau status non-APPROVE -> sheet "DAMEN".
+            if (!status || status !== 'APPROVE') {
+                if (d.damen && Array.isArray(d.damen.rows) && d.damen.rows.length) parts.push({ sheet: 'DAMEN', src: d.damen, statusFilter: status });
+            }
+            return parts;
+        }
+
         function _damenDlFilterRows() {
             const dari = String((document.getElementById('dlDamenDari') || {}).value || '').trim();
             const sampai = String((document.getElementById('dlDamenSampai') || {}).value || '').trim();
-            const status = String((document.getElementById('dlDamenStatus') || {}).value || '').trim().toUpperCase();
-            return (globalApprovalData || []).filter(function(item) {
-                const t = String(item.tanggal || '').slice(0, 10);
-                const tValid = /^\d{4}-\d{2}-\d{2}$/.test(t);
-                if (dari && (!tValid || t < dari)) return false;
-                if (sampai && (!tValid || t > sampai)) return false;
-                if (status && String(item.status || 'PENDING').trim().toUpperCase() !== status) return false;
-                return true;
+            const out = [];
+            _damenDlSourceParts().forEach(function(part) {
+                const rows = part.src.rows;
+                const iso = Array.isArray(part.src.iso) ? part.src.iso : [];
+                const st = Array.isArray(part.src.status) ? part.src.status : [];
+                for (let i = 0; i < rows.length; i++) {
+                    const sSt = String(st[i] == null ? '' : st[i]).trim().toUpperCase();
+                    if (part.statusFilter && sSt !== part.statusFilter) continue;
+                    const t = String(iso[i] == null ? '' : iso[i]).trim();
+                    if (dari && (!t || t < dari)) continue;
+                    if (sampai && (!t || t > sampai)) continue;
+                    out.push({ sheet: part.sheet, row: rows[i], iso: t, status: sSt });
+                }
             });
+            return out;
         }
 
         function _updateDamenDlCount() {
             const el = document.getElementById('dlDamenCount');
             if (!el) return;
+            const status = _damenDlStatusUpper();
+            const srcEl = document.getElementById('dlDamenSrc');
+            if (srcEl) srcEl.textContent = status === 'APPROVE' ? 'Sumber: sheet DAMEN APPROVE.' : (status ? 'Sumber: sheet DAMEN.' : 'Sumber: sheet DAMEN + DAMEN APPROVE.');
+            if (!globalDamenDownloadData) { el.textContent = 'Memuat data sheet DAMEN & DAMEN APPROVE...'; return; }
+            if (globalDamenDownloadData.error) { el.textContent = 'Gagal memuat data sheet: ' + globalDamenDownloadData.error; return; }
             const rows = _damenDlFilterRows();
-            el.textContent = rows.length + ' transaksi akan di-download.';
+            el.textContent = rows.length + ' baris akan di-download.';
             el.classList.toggle('text-emerald-700', rows.length > 0);
             el.classList.toggle('text-slate-400', rows.length === 0);
         }
 
-        function openDownloadDamenModal() {
-            if (!canUseApprovalMenu()) return;
-            if (!Array.isArray(globalApprovalData) || globalApprovalData.length === 0) {
-                showModal('Informasi', 'Data Approval belum dimuat. Buka halaman Approval sampai daftar order tampil, lalu coba lagi.');
-                return;
+        // Opsi status: tetapan + status yang benar-benar ada di kedua sheet (Task 163).
+        function _damenDlStatusOptionsHtml() {
+            const found = ['PENDING', 'APPROVE', 'DECLINE'];
+            const d = globalDamenDownloadData && globalDamenDownloadData.data;
+            if (d && d.success) {
+                ['approve', 'damen'].forEach(function(k) {
+                    const arr = (d[k] && Array.isArray(d[k].status)) ? d[k].status : [];
+                    arr.forEach(function(s) {
+                        const u = String(s == null ? '' : s).trim().toUpperCase();
+                        if (u && found.indexOf(u) === -1) found.push(u);
+                    });
+                });
             }
-            clearDetailModalNoFooter();
-            // Opsi status: gabungan status tetap + status yang benar-benar ada di data.
-            const found = [];
-            (globalApprovalData || []).forEach(function(item) {
-                const s = String(item.status || 'PENDING').trim().toUpperCase();
-                if (s && found.indexOf(s) === -1) found.push(s);
-            });
-            ['PENDING', 'APPROVE', 'DECLINE'].forEach(function(s) { if (found.indexOf(s) === -1) found.push(s); });
             found.sort(function(a, b) { return a.localeCompare(b, 'id'); });
-            const statusOpts = '<option value="">Semua Status</option>' + found.map(function(s) {
+            return '<option value="">Semua Status</option>' + found.map(function(s) {
                 return '<option value="' + escapeHtml(s) + '">' + escapeHtml(s) + '</option>';
             }).join('');
+        }
 
+        function _damenDlRefreshStatusOptions() {
+            const sel = document.getElementById('dlDamenStatus');
+            if (!sel) return;
+            const prev = sel.value;
+            sel.innerHTML = _damenDlStatusOptionsHtml();
+            const vals = Array.prototype.map.call(sel.options, function(o) { return o.value; });
+            sel.value = vals.indexOf(prev) >= 0 ? prev : '';
+            _updateDamenDlCount();
+        }
+
+        // Task 163: ambil data sheet DAMEN + DAMEN APPROVE dari backend.
+        function _damenDlEnsureData() {
+            if (_damenDlFetching) return;
+            _damenDlFetching = true;
+            const finish = function() { _damenDlFetching = false; };
+            const alive = function() { return !!document.getElementById('dlDamenDari'); };
+            google.script.run
+                .withSuccessHandler(function(res) {
+                    finish();
+                    if (!alive()) return;
+                    if (res && res.success) globalDamenDownloadData = { data: res, at: Date.now() };
+                    else globalDamenDownloadData = { error: (res && res.message) ? res.message : 'Backend tidak merespons.' };
+                    _damenDlRefreshStatusOptions();
+                })
+                .withFailureHandler(function(err) {
+                    finish();
+                    if (!alive()) return;
+                    globalDamenDownloadData = { error: (err && err.message) ? err.message : 'Gagal memuat data sheet DAMEN.' };
+                    _updateDamenDlCount();
+                })
+                .getDamenDownloadData(String(currentUsernameInput || '').trim(), String(currentUser || '').trim());
+        }
+
+        function openDownloadDamenModal() {
+            if (!canUseApprovalMenu()) return;
+            clearDetailModalNoFooter();
             document.getElementById('modalTitle').textContent = 'DOWNLOAD DAMEN';
-            document.getElementById('modalSubtitle').textContent = 'Pilih rentang tanggal dan status untuk file Excel.';
+            document.getElementById('modalSubtitle').textContent = 'Pilih rentang tanggal dan status; data diambil langsung dari sheet DAMEN / DAMEN APPROVE.';
             // Reset tampilan tombol footer (modal lain bisa menyembunyikannya).
             const dlCancelBtn = document.getElementById('modalCancelBtn');
             const dlOkBtn = document.getElementById('modalOkBtn');
@@ -12587,17 +12664,19 @@ if(tab==='tagihan')loadTagihan(false, true);
                     </div>
                     <div>
                         <label class="block text-[9px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">STATUS</label>
-                        <select id="dlDamenStatus" onchange="_updateDamenDlCount()" class="w-full min-h-[42px] border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">${statusOpts}</select>
+                        <select id="dlDamenStatus" onchange="_updateDamenDlCount()" class="w-full min-h-[42px] border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">${_damenDlStatusOptionsHtml()}</select>
                     </div>
                     <div id="dlDamenErr" class="hidden text-[10px] font-bold text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2"></div>
                     <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2">
-                        <div id="dlDamenCount" class="text-[10px] font-bold text-emerald-700">0 transaksi akan di-download.</div>
-                        <div class="text-[8px] text-slate-400 mt-1">Kosongkan tanggal untuk mengambil semua periode. File berformat .xlsx (Excel).</div>
+                        <div id="dlDamenCount" class="text-[10px] font-bold text-slate-400">Memuat data sheet DAMEN & DAMEN APPROVE...</div>
+                        <div id="dlDamenSrc" class="text-[8px] text-slate-400 mt-1">Sumber: sheet DAMEN + DAMEN APPROVE.</div>
+                        <div class="text-[8px] text-slate-400 mt-0.5">Status Approve = sheet DAMEN APPROVE, status lain = sheet DAMEN, Semua Status = gabungan keduanya. Kolom file persis seperti sheet.</div>
                     </div>
                 </div>`;
 
             document.getElementById('customModal').style.display = 'flex';
             _updateDamenDlCount();
+            _damenDlEnsureData();
         }
 
         function downloadDamenExcel() {
@@ -12607,24 +12686,35 @@ if(tab==='tagihan')loadTagihan(false, true);
             const dari = String((document.getElementById('dlDamenDari') || {}).value || '').trim();
             const sampai = String((document.getElementById('dlDamenSampai') || {}).value || '').trim();
             if (dari && sampai && dari > sampai) { showErr('Tanggal Dari tidak boleh lebih besar dari Tanggal Sampai.'); return; }
+            if (!globalDamenDownloadData) { showErr('Data sheet masih dimuat. Tunggu sebentar lalu klik Download lagi.'); return; }
+            if (globalDamenDownloadData.error) { showErr('Gagal memuat data sheet: ' + globalDamenDownloadData.error); return; }
             const rows = _damenDlFilterRows();
             if (!rows.length) { showErr('Tidak ada data Damen pada kombinasi tanggal & status yang dipilih.'); return; }
-            // Urutkan menaik berdasarkan tanggal lalu ID agar file mudah dibaca.
+            // Header & urutan kolom file = sheet asal (Task 163): status APPROVE
+            // -> header sheet "DAMEN APPROVE", lainnya -> header sheet "DAMEN"
+            // (kedua sheet kolomnya sama persis).
+            const d = globalDamenDownloadData.data;
+            const stSel = _damenDlStatusUpper();
+            let headers = [];
+            if (stSel === 'APPROVE' && d.approve && Array.isArray(d.approve.headers) && d.approve.headers.length) headers = d.approve.headers.slice();
+            else if (d.damen && Array.isArray(d.damen.headers) && d.damen.headers.length) headers = d.damen.headers.slice();
+            else if (d.approve && Array.isArray(d.approve.headers)) headers = d.approve.headers.slice();
+            // Urutkan menaik berdasarkan tanggal lalu ID INPUT (kolom A) agar file mudah dibaca.
             rows.sort(function(a, b) {
-                const ta = String(a.tanggal || ''), tb = String(b.tanggal || '');
-                return ta === tb ? String(a.id || '').localeCompare(String(b.id || '')) : (ta < tb ? -1 : 1);
+                const ta = a.iso || '', tb = b.iso || '';
+                if (ta !== tb) return ta < tb ? -1 : 1;
+                const ia = String(a.row[0] == null ? '' : a.row[0]), ib = String(b.row[0] == null ? '' : b.row[0]);
+                if (ia !== ib) return ia < ib ? -1 : 1;
+                return String(a.row[1] == null ? '' : a.row[1]).localeCompare(String(b.row[1] == null ? '' : b.row[1]));
             });
-            const table = [['ID ORDER', 'TANGGAL', 'OUTLET', 'CUST.CODE', 'CHANNEL', 'DSR', 'PAYMENT', 'DISC', 'PRODUK', 'VOLUME', 'VALUE', 'CASHBACK', 'STATUS', 'NOTE']];
-            rows.forEach(function(item) {
-                const produk = (Array.isArray(item.products) ? item.products : [])
-                    .map(function(p) { return String(p == null ? '' : p).trim(); })
-                    .filter(Boolean).join('\n');
-                table.push([
-                    item.id, item.tanggal, item.outlet, item.custCode, item.channel, item.dsr,
-                    item.payment, item.disc, produk,
-                    item.volume, Number(item.value || 0), item.cashback,
-                    String(item.status || 'PENDING').trim().toUpperCase(), item.note
-                ]);
+            let width = headers.length;
+            rows.forEach(function(r) { if (r.row.length > width) width = r.row.length; });
+            const table = [headers.map(function(h) { return String(h == null ? '' : h); })];
+            while (table[0].length < width) table[0].push('');
+            rows.forEach(function(r) {
+                const out = [];
+                for (let c = 0; c < width; c++) out.push(r.row[c] == null ? '' : String(r.row[c]));
+                table.push(out);
             });
             try {
                 const bytes = _customerBuildXlsx('Damen', table);
