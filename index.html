@@ -4514,7 +4514,7 @@ select.select2-hidden-accessible { width: 1px !important; max-width: 1px !import
                             <h2 class="text-base font-bold text-slate-800">List NOO TVD</h2>
                         </div>
                         <div class="flex items-center gap-2">
-                            <span id="verBadge159" style="font-size:9px;font-weight:700;color:#64748b;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:6px;padding:2px 6px;line-height:1;">v164</span>
+                            <span id="verBadge159" style="font-size:9px;font-weight:700;color:#64748b;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:6px;padding:2px 6px;line-height:1;">v165</span>
                             <button type="button" onclick="loadNoobyTVD(true, false)" class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 text-[10px] font-extrabold shadow-sm transition">↻ Refresh</button>
                         </div>
                     </div>
@@ -7158,7 +7158,16 @@ startAutoRefresh();
 
         function tampilkanDetailMonitoring(encodedData) {
             setDetailModalNoFooter();
-            let data = JSON.parse(decodeURIComponent(encodedData));
+            // Task 164: terima encoded string ATAU objek (kembali dari form Edit Informasi Customer).
+            let data = (typeof encodedData === 'string') ? JSON.parse(decodeURIComponent(encodedData)) : (encodedData || {});
+            globalMonitoringDetailData = data;
+            if (monitoringCustomerReturnFromSave) {
+                // Task 164: kembali dari Simpan -> pertahankan info terbaru + pesan sukses.
+                monitoringCustomerReturnFromSave = false;
+            } else {
+                globalMonitoringCustomerInfo = null;
+                monitoringCustomerInfoFlash = '';
+            }
 
             document.getElementById('modalTitle').textContent = "DETAIL";
             document.getElementById('modalSubtitle').textContent = (data.outlet || '') + (data.custCode ? ' • CUST.CODE ' + data.custCode : '');
@@ -7199,6 +7208,16 @@ startAutoRefresh();
             '</tr>';
 
             document.getElementById('modalBody').innerHTML = `
+                <div id="monitoringCustomerInfoWrap" class="mt-1 rounded-xl border border-slate-200 bg-white p-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="text-[10px] font-extrabold text-slate-700">Informasi Customer</div>
+                        <button type="button" id="btnEditCustomerInfo" onclick="openMonitoringCustomerEdit()" class="hidden shrink-0 inline-flex items-center gap-1 bg-emerald-700 hover:bg-emerald-800 text-white py-1.5 px-2.5 rounded-lg text-[9px] font-extrabold shadow-sm transition" title="Edit Informasi Customer pada sheet OUTLET">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125" /></svg>
+                            <span>Edit Informasi Customer</span>
+                        </button>
+                    </div>
+                    <div id="monitoringCustomerInfoBody" class="mt-2 text-[10px]"><div class="text-[9px] text-slate-400">Memuat data customer dari sheet OUTLET...</div></div>
+                </div>
                 <div class="mt-3 rounded-xl border border-slate-200 bg-white p-3">
                     <div class="text-[10px] font-extrabold text-slate-700">Pencapaian Bulanan — ${data.quarter || '-'}</div>
                     <div class="overflow-x-auto mt-2"><table class="w-full text-[10px]"><thead><tr class="text-slate-400"><th class="p-1.5 text-left font-bold">Bulan</th><th class="p-1.5 text-right font-bold">Target</th><th class="p-1.5 text-right font-bold">Actual</th><th class="p-1.5 text-right font-bold">Gap</th><th class="p-1.5 text-right font-bold">Ach%</th></tr></thead><tbody>${pencapaianRows}</tbody></table></div>
@@ -7220,6 +7239,156 @@ startAutoRefresh();
             // Tampilkan chart History Pengambilan saja; tooltip chart tidak diubah.
             loadMonitoringHistoryChart(data);
             monitoringKontrakEnsure(data);
+            loadMonitoringCustomerInfo(data); // Task 164
+        }
+
+        // ===== Task 164: kartu Informasi Customer (sheet OUTLET kolom I/J/M/N) di atas Pencapaian Bulanan =====
+        // Data dibaca backend getOutletCustomerInfo(custCode, outletName, ...) dari sheet OUTLET:
+        // Nama Owner (kolom J), Nomor telepon (kolom N), Tanggal Recruitmen (kolom I),
+        // Lokasi Outlet (kolom M). Tombol "Edit Informasi Customer" membuka form edit dan
+        // menyimpan lewat saveOutletCustomerInfo (hanya 4 kolom tsb yang ditulis).
+        var globalMonitoringDetailData = null;
+        var globalMonitoringCustomerInfo = null;
+        var monitoringCustomerInfoFlash = '';
+        var monitoringCustomerReturnFromSave = false; // Task 164: jangan reset info/flash saat kembali dari form Simpan
+
+        function _monCustEsc_(v) { return escapeHtml(String(v == null ? '' : v)); }
+
+        function _monCustRow_(label, valueHtml) {
+            return '<div class="grid grid-cols-1 sm:grid-cols-[130px_1fr] gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5">' +
+                '<div class="text-[9px] font-extrabold uppercase tracking-wider text-slate-400">' + label + '</div>' +
+                '<div class="text-[10px] font-semibold text-slate-800 break-words">' + valueHtml + '</div></div>';
+        }
+
+        function loadMonitoringCustomerInfo(data) {
+            const body = document.getElementById('monitoringCustomerInfoBody');
+            if (!body) return;
+            const btn = document.getElementById('btnEditCustomerInfo');
+            if (btn) btn.classList.add('hidden');
+            // Setelah simpan: info terbaru sudah ada -> render langsung tanpa fetch ulang.
+            if (monitoringCustomerInfoFlash && globalMonitoringCustomerInfo) {
+                renderMonitoringCustomerInfo(globalMonitoringCustomerInfo, monitoringCustomerInfoFlash);
+                monitoringCustomerInfoFlash = '';
+                return;
+            }
+            globalMonitoringCustomerInfo = null;
+            body.innerHTML = '<div class="text-[9px] text-slate-400">Memuat data customer dari sheet OUTLET...</div>';
+            google.script.run
+                .withSuccessHandler(function(res) {
+                    if (!document.getElementById('monitoringCustomerInfoBody')) return; // modal sudah ditutup/ganti isi
+                    if (res && res.success) {
+                        globalMonitoringCustomerInfo = res;
+                        renderMonitoringCustomerInfo(res, '');
+                    } else {
+                        body.innerHTML = '<div class="text-[9px] font-bold text-red-600">' + _monCustEsc_((res && res.message) ? res.message : 'Gagal memuat data customer.') + '</div>';
+                    }
+                })
+                .withFailureHandler(function(err) {
+                    const el = document.getElementById('monitoringCustomerInfoBody');
+                    if (!el) return;
+                    el.innerHTML = '<div class="text-[9px] font-bold text-red-600">Gagal memuat data customer: ' + _monCustEsc_(err && err.message ? err.message : 'Terjadi kesalahan.') + '</div>';
+                })
+                .getOutletCustomerInfo(String(data.custCode || ''), String(data.outlet || ''), String(currentUsernameInput || ''), String(currentUser || ''));
+        }
+
+        function renderMonitoringCustomerInfo(info, flash) {
+            const body = document.getElementById('monitoringCustomerInfoBody');
+            const btn = document.getElementById('btnEditCustomerInfo');
+            if (!body) return;
+            if (!info) { body.innerHTML = ''; return; }
+            if (!info.found) {
+                if (btn) btn.classList.add('hidden');
+                body.innerHTML = '<div class="text-[9px] text-slate-500">Data customer tidak ditemukan pada sheet OUTLET' +
+                    ((info.custCode || info.outlet) ? ' (CUST.CODE ' + _monCustEsc_(info.custCode || '-') + ' / Outlet ' + _monCustEsc_(info.outlet || '-') + ')' : '') + '.</div>';
+                return;
+            }
+            const phone = String(info.phone || '').trim();
+            const phoneHtml = phone
+                ? '<a href="tel:' + _monCustEsc_(phone.replace(/[^0-9+]/g, '')) + '" class="text-emerald-700 underline">' + _monCustEsc_(phone) + '</a>'
+                : '<span class="text-slate-400">-</span>';
+            const val164 = function(v) { const s = String(v == null ? '' : v).trim(); return s ? _monCustEsc_(s) : '<span class="text-slate-400">-</span>'; };
+            const flashHtml = flash ? '<div class="mt-2 rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-700 text-[9px] font-bold px-2.5 py-1.5">' + _monCustEsc_(flash) + '</div>' : '';
+            const missing = (Array.isArray(info.missingCols) && info.missingCols.length)
+                ? '<div class="text-[8px] text-amber-600 mt-1.5">Kolom tidak ditemukan: ' + info.missingCols.map(_monCustEsc_).join(', ') + '</div>' : '';
+            body.innerHTML = '<div class="space-y-1.5">' +
+                _monCustRow_('Nama Owner', val164(info.owner)) +
+                _monCustRow_('Nomor Telepon', phoneHtml) +
+                _monCustRow_('Tanggal Recruitmen', val164(info.recruit)) +
+                _monCustRow_('Lokasi Outlet', val164(info.lokasi)) +
+                '</div>' + missing + flashHtml;
+            if (btn) btn.classList.toggle('hidden', !(info.canEdit && Number(info.rowNumber) >= 2));
+        }
+
+        function openMonitoringCustomerEdit() {
+            const info = globalMonitoringCustomerInfo;
+            if (!info || !info.found) return;
+            clearDetailModalNoFooter();
+            document.getElementById('modalTitle').textContent = 'EDIT INFORMASI CUSTOMER';
+            document.getElementById('modalSubtitle').textContent = (info.outlet || '') + (info.custCode ? ' • CUST.CODE ' + info.custCode : '');
+            const cancelBtn = document.getElementById('modalCancelBtn');
+            const okBtn = document.getElementById('modalOkBtn');
+            cancelBtn.style.display = 'inline-flex';
+            cancelBtn.style.visibility = 'visible';
+            cancelBtn.textContent = 'Batal';
+            okBtn.style.display = 'inline-flex';
+            okBtn.style.visibility = 'visible';
+            okBtn.style.opacity = '1';
+            okBtn.textContent = 'Simpan';
+            okBtn.onclick = function() { simpanMonitoringCustomerInfo(); };
+            cancelBtn.onclick = function() { kembaliDetailMonitoring(); };
+            modalCallback = null;
+            const hasIso = String(info.recruitIso || '').trim() !== '';
+            const recruitInput = hasIso
+                ? '<input type="date" id="monCustRecruit" value="' + _monCustEsc_(info.recruitIso) + '" class="w-full min-h-[42px] border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />'
+                : '<input type="text" id="monCustRecruit" value="' + _monCustEsc_(info.recruit || '') + '" placeholder="cth: 28/02/2025" class="w-full min-h-[42px] border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />';
+            document.getElementById('modalBody').innerHTML = '<div class="space-y-2.5">' +
+                '<div><label class="block text-[9px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">NAMA OWNER</label>' +
+                '<input type="text" id="monCustOwner" value="' + _monCustEsc_(info.owner || '') + '" class="w-full min-h-[42px] border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" /></div>' +
+                '<div><label class="block text-[9px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">NOMOR TELEPON</label>' +
+                '<input type="text" id="monCustPhone" value="' + _monCustEsc_(info.phone || '') + '" inputmode="tel" placeholder="cth: 0812xxxxxxx" class="w-full min-h-[42px] border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" /></div>' +
+                '<div><label class="block text-[9px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">TANGGAL RECRUITMEN</label>' + recruitInput +
+                (hasIso ? '' : '<div class="text-[8px] text-slate-400 mt-1">Nilai lama bukan format tanggal. Isi format dd/MM/yyyy atau apa adanya (disimpan apa adanya).</div>') + '</div>' +
+                '<div><label class="block text-[9px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">LOKASI OUTLET</label>' +
+                '<input type="text" id="monCustLokasi" value="' + _monCustEsc_(info.lokasi || '') + '" class="w-full min-h-[42px] border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" /></div>' +
+                '<div class="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-[8.5px] text-slate-500">Perubahan disimpan ke sheet OUTLET hanya pada kolom Tanggal Recruitmen (I), Nama Owner (J), Lokasi Outlet (M), dan Nomor telepon (N). Kolom lain tidak diubah.</div>' +
+                '<div id="monCustEditErr" class="hidden text-[10px] font-bold text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2"></div>' +
+                '</div>';
+            document.getElementById('customModal').style.display = 'flex';
+        }
+
+        function kembaliDetailMonitoring() {
+            if (!globalMonitoringDetailData) { closeModal(false); return; }
+            tampilkanDetailMonitoring(globalMonitoringDetailData);
+        }
+
+        function simpanMonitoringCustomerInfo() {
+            const errEl = document.getElementById('monCustEditErr');
+            const showErr = function(msg) { if (errEl) { errEl.textContent = msg; errEl.classList.remove('hidden'); } };
+            if (errEl) errEl.classList.add('hidden');
+            const info = globalMonitoringCustomerInfo || {};
+            const owner = String((document.getElementById('monCustOwner') || {}).value || '').trim();
+            const phone = String((document.getElementById('monCustPhone') || {}).value || '').trim();
+            const recruit = String((document.getElementById('monCustRecruit') || {}).value || '').trim();
+            const lokasi = String((document.getElementById('monCustLokasi') || {}).value || '').trim();
+            const okBtn = document.getElementById('modalOkBtn');
+            if (okBtn) { okBtn.disabled = true; okBtn.style.opacity = '0.6'; }
+            google.script.run
+                .withSuccessHandler(function(res) {
+                    if (okBtn) { okBtn.disabled = false; okBtn.style.opacity = '1'; }
+                    if (res && res.success) {
+                        globalMonitoringCustomerInfo = res.info || null;
+                        monitoringCustomerInfoFlash = (res && res.message) ? res.message : 'Informasi Customer berhasil diperbarui.';
+                        monitoringCustomerReturnFromSave = true;
+                        kembaliDetailMonitoring();
+                    } else {
+                        showErr((res && res.message) ? res.message : 'Gagal menyimpan informasi customer.');
+                    }
+                })
+                .withFailureHandler(function(err) {
+                    if (okBtn) { okBtn.disabled = false; okBtn.style.opacity = '1'; }
+                    showErr('Gagal menyimpan: ' + ((err && err.message) ? err.message : 'Terjadi kesalahan.'));
+                })
+                .saveOutletCustomerInfo(String(info.custCode || ''), String(info.outlet || ''), owner, phone, recruit, lokasi, String(currentUsernameInput || ''), String(currentUser || ''));
         }
 
 
@@ -7757,10 +7926,10 @@ startAutoRefresh();
             const fallback159 = function() {
                 google.script.run.withSuccessHandler(function(fl) {
                     bucket.list = Array.isArray(fl) ? fl : [];
-                    try { console.warn('[Roster 159] getAllDsrOptions TIDAK AKTIF di backend - fallback getListSalesOptions (n=' + bucket.list.length + ', ov="' + ov + '"). Deploy Code.gs v159 dgn "New version" agar dropdown berisi semua Sales sheet ACCOUNT kolom A.'); } catch (eW159) {}
+                    try { console.warn('[Roster 159] getAllDsrOptions TIDAK AKTIF di backend - fallback getListSalesOptions (n=' + bucket.list.length + ', ov="' + ov + '"). Deploy Code.gs v160 dgn "New version" agar dropdown berisi semua Sales sheet ACCOUNT kolom A.'); } catch (eW159) {}
                     flush159();
                 }).withFailureHandler(function() {
-                    try { console.error('[Roster 159] roster Sales/DSR kosong total (getAllDsrOptions & getListSalesOptions gagal/kosong). Cek koneksi atau deploy Code.gs v159 dgn "New version".'); } catch (eW159b) {}
+                    try { console.error('[Roster 159] roster Sales/DSR kosong total (getAllDsrOptions & getListSalesOptions gagal/kosong). Cek koneksi atau deploy Code.gs v160 dgn "New version".'); } catch (eW159b) {}
                     flush159();
                 }).getListSalesOptions('', String(currentUser || ''), String(currentUsernameInput || ''), ov);
             };
@@ -7786,8 +7955,8 @@ startAutoRefresh();
             (Array.isArray(dataVals) ? dataVals : []).forEach(add);
             return Object.keys(set).map(function(k) { return set[k]; }).sort(function(a, b) { return a.localeCompare(b, 'id'); });
         }
-        // Task 159/163: badge versi mengecek stamp backend (_BACKEND_BUILD_ = 'v159')
-        // dan menandai "(LAMA - deploy Code.gs v159)" bila backend belum v159.
+        // Task 159/163/164: badge versi mengecek stamp backend (_BACKEND_BUILD_ = 'v160')
+        // dan menandai "(LAMA - deploy Code.gs v160)" bila backend belum v160.
         // Task 163: getDamenDownloadData wajib ada di whitelist bridge Code.gs
         // (CASTROL_BRIDGE_ALLOWED_METHODS_ + fnMap) karena halaman di-host di
         // GitHub Pages memakai jalur bridge POST, bukan google.script.run native.
@@ -7797,11 +7966,11 @@ startAutoRefresh();
                     const b = String((bSt && bSt.build) || '').trim() || '?';
                     try { console.info('[Roster 159] build backend aktif: ' + b); } catch (eA159) {}
                     const badge = document.getElementById('verBadge159');
-                    if (badge) badge.textContent = (b === 'v159' ? 'v164 | BE ' + b : 'v164 | BE ' + b + ' (LAMA - deploy Code.gs v159)');
+                    if (badge) badge.textContent = (b === 'v160' ? 'v165 | BE ' + b : 'v165 | BE ' + b + ' (LAMA - deploy Code.gs v160)');
                 }).withFailureHandler(function() {
-                    try { console.warn('[Roster 159] getBackendBuildStamp tidak tersedia - backend sangat lama. Salin Code.gs v159 ke editor lalu deploy "New version".'); } catch (eC159) {}
+                    try { console.warn('[Roster 159] getBackendBuildStamp tidak tersedia - backend sangat lama. Salin Code.gs v160 ke editor lalu deploy "New version".'); } catch (eC159) {}
                     const badge = document.getElementById('verBadge159');
-                    if (badge) badge.textContent = 'v164 | BE LAMA';
+                    if (badge) badge.textContent = 'v165 | BE LAMA';
                 }).getBackendBuildStamp();
             } catch (e159) {}
         }
@@ -9207,7 +9376,7 @@ startAutoRefresh();
             const fallback158 = function() {
                 google.script.run.withSuccessHandler(function(fl) {
                     const flList = Array.isArray(fl) ? fl : [];
-                    try { console.warn('[Roster 159] Pencapaian: getAllDsrOptions TIDAK AKTIF/kosong - fallback getListSalesOptions (n=' + flList.length + ', ov="' + pencapaianAreaOverride() + '"). Deploy Code.gs v159 dgn "New version" agar opsi berisi semua Sales sheet ACCOUNT kolom A.'); } catch (eW159p) {}
+                    try { console.warn('[Roster 159] Pencapaian: getAllDsrOptions TIDAK AKTIF/kosong - fallback getListSalesOptions (n=' + flList.length + ', ov="' + pencapaianAreaOverride() + '"). Deploy Code.gs v160 dgn "New version" agar opsi berisi semua Sales sheet ACCOUNT kolom A.'); } catch (eW159p) {}
                     renderOpts158(flList);
                 }).withFailureHandler(function() {
                     try { console.error('[Roster 159] Pencapaian: opsi Sales kosong total (getAllDsrOptions & getListSalesOptions gagal/kosong).'); } catch (eE159p) {}
