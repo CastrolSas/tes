@@ -670,13 +670,13 @@ button{touch-action:manipulation}
 #mainPage .tab-content{animation:uiFadeIn .2s ease-out}
 @keyframes uiFadeIn{from{opacity:.7;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
 #tabInput .bg-slate-50{background:#fff!important;border-color:var(--ui-border)!important}
-#tabInput input,#tabInput select,#tabInput textarea,#searchRiwayatInput,#searchMonitoringInput,#searchOutletKontrakInput,#filterQuarterSelect,#filterPricelistUpdate{min-height:44px;border-radius:12px!important;border-color:#d7dee8!important}
+#tabInput input,#tabInput select,#tabInput textarea,#searchRiwayatInput,#searchMonitoringInput,#filterQuarterSelect,#filterPricelistUpdate{min-height:44px;border-radius:12px!important;border-color:#d7dee8!important}
 #btnKirimOrder{min-height:46px;border-radius:12px!important}
 #cartList{max-height:340px;overflow:auto}
 #listRiwayat>div{border-color:var(--ui-border)!important;border-radius:16px!important}
-#tabMonitoring .overflow-x-auto,#tabOutletKontrak .overflow-x-auto,#tabPricelist .overflow-x-auto{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+#tabMonitoring .overflow-x-auto,#tabPricelist .overflow-x-auto{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
 #tabMonitoring table{min-width:980px}
-#tabOutletKontrak table,#tabPricelist table{min-width:760px}
+#tabPricelist table{min-width:760px}
 .modern-modal-overlay{padding:12px!important}
 .modern-modal-card{width:min(700px,100%)!important;max-height:min(88vh,800px)!important;border-radius:20px!important;overflow:hidden}
 .bws-detail-modal-card{width:min(1280px,calc(100vw - 80px))!important;max-width:1280px!important;max-height:min(90vh,860px)!important}
@@ -1049,7 +1049,7 @@ body{
 #mainPage{max-width:1220px!important}
 .tab-content{animation:castrolFade .22s ease both}
 @keyframes castrolFade{from{opacity:.55;transform:translateY(5px)}to{opacity:1;transform:none}}
-#tabInput>h2,#tabRiwayat>div:first-child,#tabMonitoring>div:first-child,#tabOutletKontrak>div:first-child,#tabPricelist>div:first-child{
+#tabInput>h2,#tabRiwayat>div:first-child,#tabMonitoring>div:first-child,#tabPricelist>div:first-child{
   border-color:#dce6df!important;
 }
 #tabInput h2 span:last-child{
@@ -1059,16 +1059,15 @@ body{
 #tabInput .bg-emerald-50\/40,
 #tabRiwayat .bg-white,
 #tabMonitoring .bg-white,
-#tabOutletKontrak .bg-white,
 #tabPricelist .bg-white{
   box-shadow:0 8px 22px rgba(18,60,35,.045)!important;
 }
-#tabInput input,#tabInput select,#tabInput textarea,#searchRiwayatInput,#searchMonitoringInput,#searchOutletKontrakInput,#filterQuarterSelect,#filterPricelistUpdate{
+#tabInput input,#tabInput select,#tabInput textarea,#searchRiwayatInput,#searchMonitoringInput,#filterQuarterSelect,#filterPricelistUpdate{
   border-color:#d6e2da!important;background:#fff!important;
   box-shadow:inset 0 1px 2px rgba(15,40,24,.03),0 1px 2px rgba(15,40,24,.02)!important;
   transition:border-color .18s ease,box-shadow .18s ease,transform .18s ease!important;
 }
-#tabInput input:focus,#tabInput select:focus,#tabInput textarea:focus,#searchRiwayatInput:focus,#searchMonitoringInput:focus,#searchOutletKontrakInput:focus,#filterQuarterSelect:focus{
+#tabInput input:focus,#tabInput select:focus,#tabInput textarea:focus,#searchRiwayatInput:focus,#searchMonitoringInput:focus,#filterQuarterSelect:focus{
   border-color:#41a86a!important;box-shadow:0 0 0 4px rgba(0,166,81,.10)!important;outline:none!important;
 }
 #tabInput .bg-emerald-50\/40{background:linear-gradient(180deg,#f5fbf6,#eff9f2)!important;border-color:#cde6d4!important}
@@ -1084,10 +1083,10 @@ body{
 }
 #listRiwayat button{transition:transform .18s ease,box-shadow .18s ease,background .18s ease!important}
 #listRiwayat button:hover{transform:translateY(-1px)}
-#listMonitoringTableBody tr:hover,#listOutletKontrakTableBody tr:hover{background:#eef9f2!important}
-#tabMonitoring table thead tr,#tabOutletKontrak table thead tr,#tabPricelist table thead tr{background:linear-gradient(180deg,#edf6f0,#e7f1eb)!important}
-#tabMonitoring table th,#tabOutletKontrak table th,#tabPricelist table th{color:#335d45!important}
-#tabMonitoring table tbody tr,#tabOutletKontrak table tbody tr,#tabPricelist table tbody tr{transition:background .18s ease}
+#listMonitoringTableBody tr:hover{background:#eef9f2!important}
+#tabMonitoring table thead tr,#tabPricelist table thead tr{background:linear-gradient(180deg,#edf6f0,#e7f1eb)!important}
+#tabMonitoring table th,#tabPricelist table th{color:#335d45!important}
+#tabMonitoring table tbody tr,#tabPricelist table tbody tr{transition:background .18s ease}
 .modern-modal-overlay{background:rgba(4,26,15,.58)!important;backdrop-filter:blur(8px)!important}
 .modern-modal-card{border-color:#d8e5dc!important;box-shadow:0 28px 80px rgba(2,32,18,.28)!important}
 .modern-modal-header{background:linear-gradient(135deg,#ffffff,#f4faf6)!important;border-bottom-color:#dfe9e1!important}
@@ -1122,8 +1121,8 @@ body{
   #tabInput .grid.grid-cols-3{grid-template-columns:1fr!important}
   #tabInput .grid.grid-cols-2{grid-template-columns:1fr!important}
   #tabInput .grid.grid-cols-3 .w-full{min-height:44px}
-  #tabRiwayat>div:first-child,#tabMonitoring>div:first-child,#tabOutletKontrak>div:first-child,#tabPricelist>div:first-child{gap:8px}
-  #tabMonitoring .overflow-x-auto,#tabOutletKontrak .overflow-x-auto,#tabPricelist .overflow-x-auto,#tabRiwayat .overflow-x-auto{border-radius:14px}
+  #tabRiwayat>div:first-child,#tabMonitoring>div:first-child,#tabPricelist>div:first-child{gap:8px}
+  #tabMonitoring .overflow-x-auto,#tabPricelist .overflow-x-auto,#tabRiwayat .overflow-x-auto{border-radius:14px}
   .sidebar-item{min-height:60px!important}
   .modern-modal-card{box-shadow:0 22px 65px rgba(2,32,18,.30)!important}
 }
@@ -1314,7 +1313,6 @@ html,body{height:100%;}
 
 /* Wrapper tabel utama: scroll vertikal berada di tabel, bukan seluruh halaman */
 #tabMonitoring .bg-white.border.rounded-xl.shadow-sm>div,
-#tabOutletKontrak .bg-white.border.rounded-xl.shadow-sm>div,
 #tabOutletBWS .bg-white.border.rounded-xl.shadow-sm>div,
 #tabPricelist .bg-white.border.rounded-xl.shadow-sm>div,
 #listRiwayat .riwayat-table-wrap,
@@ -1329,7 +1327,6 @@ html,body{height:100%;}
 
 /* Header tabel selalu terlihat ketika isi tabel discroll */
 #tabMonitoring table thead th,
-#tabOutletKontrak table thead th,
 #tabOutletBWS table thead th,
 #tabPricelist table thead th,
 .riwayat-table thead th,
@@ -1343,7 +1340,6 @@ html,body{height:100%;}
 
 /* Jika ada baris header bertingkat, tetap berada di atas isi */
 #tabMonitoring table thead,
-#tabOutletKontrak table thead,
 #tabOutletBWS table thead,
 #tabPricelist table thead,
 .riwayat-table thead,
@@ -1363,7 +1359,6 @@ html,body{height:100%;}
 
 /* Sel tabel lebih padat supaya lebih banyak baris terlihat dalam satu layar */
 #tabMonitoring table th,#tabMonitoring table td,
-#tabOutletKontrak table th,#tabOutletKontrak table td,
 #tabOutletBWS table th,#tabOutletBWS table td,
 #tabPricelist table th,#tabPricelist table td,
 .riwayat-table th,.riwayat-table td{
@@ -1372,17 +1367,14 @@ html,body{height:100%;}
 
 /* Scrollbar tabel lebih tipis */
 #tabMonitoring .bg-white.border.rounded-xl.shadow-sm>div::-webkit-scrollbar,
-#tabOutletKontrak .bg-white.border.rounded-xl.shadow-sm>div::-webkit-scrollbar,
 #tabOutletBWS .bg-white.border.rounded-xl.shadow-sm>div::-webkit-scrollbar,
 #tabPricelist .bg-white.border.rounded-xl.shadow-sm>div::-webkit-scrollbar,
 .riwayat-table-wrap::-webkit-scrollbar{width:7px;height:7px}
 #tabMonitoring .bg-white.border.rounded-xl.shadow-sm>div::-webkit-scrollbar-thumb,
-#tabOutletKontrak .bg-white.border.rounded-xl.shadow-sm>div::-webkit-scrollbar-thumb,
 #tabOutletBWS .bg-white.border.rounded-xl.shadow-sm>div::-webkit-scrollbar-thumb,
 #tabPricelist .bg-white.border.rounded-xl.shadow-sm>div::-webkit-scrollbar-thumb,
 .riwayat-table-wrap::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:999px}
 #tabMonitoring .bg-white.border.rounded-xl.shadow-sm>div::-webkit-scrollbar-track,
-#tabOutletKontrak .bg-white.border.rounded-xl.shadow-sm>div::-webkit-scrollbar-track,
 #tabOutletBWS .bg-white.border.rounded-xl.shadow-sm>div::-webkit-scrollbar-track,
 #tabPricelist .bg-white.border.rounded-xl.shadow-sm>div::-webkit-scrollbar-track,
 .riwayat-table-wrap::-webkit-scrollbar-track{background:#f8fafc}
@@ -1408,14 +1400,12 @@ html,body{height:100%;}
   }
   :root{--table-top-gap:220px;}
     #tabMonitoring .bg-white.border.rounded-xl.shadow-sm>div,
-  #tabOutletKontrak .bg-white.border.rounded-xl.shadow-sm>div,
   #tabOutletBWS .bg-white.border.rounded-xl.shadow-sm>div,
   #tabPricelist .bg-white.border.rounded-xl.shadow-sm>div,
   .riwayat-table-wrap{
     max-height:var(--table-max-height)!important;
   }
     #tabMonitoring table thead th,
-  #tabOutletKontrak table thead th,
   #tabOutletBWS table thead th,
   #tabPricelist table thead th,
   .riwayat-table thead th{font-size:9px!important}
@@ -1682,7 +1672,6 @@ html,body{height:100%;}
 
   /* Jangan biarkan wrapper tabel memaksa tinggi layar di HP. */
   #tabMonitoring .bg-white.border.rounded-xl.shadow-sm > div,
-  #tabOutletKontrak .bg-white.border.rounded-xl.shadow-sm > div,
   #tabOutletBWS .bg-white.border.rounded-xl.shadow-sm > div,
   #tabPricelist .bg-white.border.rounded-xl.shadow-sm > div,
   #listRiwayat .riwayat-table-wrap,
@@ -1697,13 +1686,11 @@ html{scroll-behavior:auto!important}
 #mainPage .tab-content,.modern-modal-card{animation:none!important}
 .app-sidebar{transition-duration:.08s!important}
 #tabMonitoring .bg-white.border.rounded-xl.shadow-sm>div,
-#tabOutletKontrak .bg-white.border.rounded-xl.shadow-sm>div,
 #tabOutletBWS .bg-white.border.rounded-xl.shadow-sm>div,
 #tabPricelist .bg-white.border.rounded-xl.shadow-sm>div,
 .riwayat-table-wrap{overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;touch-action:pan-x pan-y!important}
 @media(max-width:767px){
 #tabMonitoring .bg-white.border.rounded-xl.shadow-sm>div,
-#tabOutletKontrak .bg-white.border.rounded-xl.shadow-sm>div,
 #tabOutletBWS .bg-white.border.rounded-xl.shadow-sm>div{max-height:calc(100dvh - 230px)!important;overflow:auto!important;touch-action:pan-x pan-y!important}
 #leftNav.app-sidebar{transition:transform .08s ease,opacity .06s ease!important}
 }
@@ -2015,7 +2002,7 @@ body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-ser
 
 /* Section headers */
 #tabInput>h2,#tabRiwayat>div:first-child,#tabMonitoring>div:first-child,
-#tabOutletKontrak>div:first-child,#tabOutletBWS>div:first-child,
+#tabOutletBWS>div:first-child,
 #tabTambahCustomer>div:first-child,#tabPricelist>div:first-child,
 #tabPesananOutlet>div:first-child{
   min-height:58px;
@@ -2037,7 +2024,7 @@ body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-ser
 
 /* Inputs */
 #mainPage input,#mainPage select,#mainPage textarea,
-#searchRiwayatInput,#searchMonitoringInput,#searchOutletKontrakInput,
+#searchRiwayatInput,#searchMonitoringInput,
 #filterQuarterSelect,#filterPricelistUpdate{
   min-height:42px!important;
   border:1px solid #d5e0d9!important;
@@ -2047,7 +2034,7 @@ body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-ser
   box-shadow:0 1px 2px rgba(18,50,31,.025)!important;
 }
 #mainPage input:focus,#mainPage select:focus,#mainPage textarea:focus,
-#searchRiwayatInput:focus,#searchMonitoringInput:focus,#searchOutletKontrakInput:focus,
+#searchRiwayatInput:focus,#searchMonitoringInput:focus,
 #filterQuarterSelect:focus,#filterPricelistUpdate:focus{
   border-color:#49a96e!important;
   box-shadow:0 0 0 4px rgba(0,166,81,.09)!important;
@@ -2071,10 +2058,10 @@ body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-ser
 }
 
 /* ---------- TABLES ---------- */
-#tabMonitoring table,#tabOutletKontrak table,#tabOutletBWS table,#tabPricelist table,.riwayat-table{
+#tabMonitoring table,#tabOutletBWS table,#tabPricelist table,.riwayat-table{
   border-collapse:separate!important;border-spacing:0!important;
 }
-#tabMonitoring table thead th,#tabOutletKontrak table thead th,#tabOutletBWS table thead th,
+#tabMonitoring table thead th,#tabOutletBWS table thead th,
 #tabPricelist table thead th,.riwayat-table thead th{
   padding:11px 12px!important;
   background:#edf5ef!important;color:#315d45!important;
@@ -2082,10 +2069,10 @@ body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-ser
   letter-spacing:.025em!important;
   border-bottom:1px solid #d8e5dc!important;
 }
-#tabMonitoring table tbody td,#tabOutletKontrak table tbody td,#tabOutletBWS table tbody td,
+#tabMonitoring table tbody td,#tabOutletBWS table tbody td,
 #tabPricelist table tbody td,.riwayat-table tbody td{padding:10px 12px!important}
-#tabMonitoring table tbody tr,#tabOutletKontrak table tbody tr,#tabOutletBWS table tbody tr,#tabPricelist table tbody tr,.riwayat-table tbody tr{transition:background .14s ease!important}
-#tabMonitoring table tbody tr:hover,#tabOutletKontrak table tbody tr:hover,#tabOutletBWS table tbody tr:hover,#tabPricelist table tbody tr:hover,.riwayat-table tbody tr:hover{background:#f3faf6!important}
+#tabMonitoring table tbody tr,#tabOutletBWS table tbody tr,#tabPricelist table tbody tr,.riwayat-table tbody tr{transition:background .14s ease!important}
+#tabMonitoring table tbody tr:hover,#tabOutletBWS table tbody tr:hover,#tabPricelist table tbody tr:hover,.riwayat-table tbody tr:hover{background:#f3faf6!important}
 
 /* ---------- HISTORY CARDS ---------- */
 .riwayat-card{
@@ -2130,7 +2117,7 @@ body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-ser
   #app>.p-4.flex-1.overflow-y-auto{padding:11px!important}
   #mainPage{max-width:none!important}
   #mainPage .bg-white.border,#mainPage .bg-slate-50.border{border-radius:14px!important}
-  #tabInput>h2,#tabRiwayat>div:first-child,#tabMonitoring>div:first-child,#tabOutletKontrak>div:first-child,
+  #tabInput>h2,#tabRiwayat>div:first-child,#tabMonitoring>div:first-child,
   #tabOutletBWS>div:first-child,#tabTambahCustomer>div:first-child,#tabPricelist>div:first-child,#tabPesananOutlet>div:first-child{
     min-height:0!important;padding-bottom:10px!important;margin-bottom:10px!important;
   }
@@ -2153,7 +2140,7 @@ body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-ser
   #app>.p-4.flex-1.overflow-y-auto{padding:8px!important}
   #mainPage .text-base{font-size:14px!important}
   #mainPage .text-sm{font-size:12px!important}
-  #tabMonitoring table,#tabOutletKontrak table,#tabOutletBWS table,#tabPricelist table{font-size:10px!important}
+  #tabMonitoring table,#tabOutletBWS table,#tabPricelist table{font-size:10px!important}
 }
 
 @media(min-width:768px) and (max-width:1100px){
@@ -2882,7 +2869,6 @@ body{background:
 
 /* Tables */
 #tabMonitoring table,
-#tabOutletKontrak table,
 #tabOutletBWS table,
 #tabPricelist table,
 .riwayat-table{
@@ -2895,7 +2881,6 @@ body{background:
   box-shadow:var(--cp-shadow-sm);
 }
 #tabMonitoring th,
-#tabOutletKontrak th,
 #tabOutletBWS th,
 #tabPricelist th,
 .riwayat-table th{
@@ -2906,7 +2891,6 @@ body{background:
   border-bottom:1px solid #dce7e2!important;
 }
 #tabMonitoring tbody tr:hover,
-#tabOutletKontrak tbody tr:hover,
 #tabOutletBWS tbody tr:hover,
 #tabPricelist tbody tr:hover,
 .riwayat-table tbody tr:hover{
@@ -2956,7 +2940,7 @@ body{background:
 }
 
 /* Search */
-#searchRiwayatInput,#searchMonitoringInput,#searchOutletKontrakInput{
+#searchRiwayatInput,#searchMonitoringInput{
   box-shadow:0 4px 14px rgba(15,43,34,.035);
 }
 
@@ -3747,11 +3731,6 @@ select.select2-hidden-accessible { width: 1px !important; max-width: 1px !import
                         <span class="sidebar-icon">🏆</span>
                         <span class="sidebar-text">Sales</span>
                     </button>
-                    <button type="button" role="menuitem" onclick="switchTab('outletkontrak')" id="navOutletKontrak"
-                            class="sidebar-item sidebar-submenu-item" title="Outlet Kontrak" aria-label="Outlet Kontrak">
-                        <span class="sidebar-icon">📋</span>
-                        <span class="sidebar-text">Outlet Kontrak</span>
-                    </button>
                     <button type="button" role="menuitem" onclick="switchTab('outletbws')" id="navOutletBWS"
                             class="sidebar-item sidebar-submenu-item hidden" title="Kelola Outlet BWS" aria-label="Kelola Outlet BWS">
                         <span class="sidebar-icon">🏪</span>
@@ -4444,58 +4423,6 @@ select.select2-hidden-accessible { width: 1px !important; max-width: 1px !import
                     </div>
                 </div>
 
-                <!-- OUTLET KONTRAK -->
-                <div id="tabOutletKontrak" class="tab-content hidden space-y-3">
-                    <div class="flex justify-between items-center border-b border-slate-200 pb-2">
-                        <div>
-                            <h2 class="text-base font-bold text-slate-800">Outlet Kontrak</h2>
-                            <p class="text-[10px] text-slate-400 mt-0.5">Pencapaian kontrak & Point Trip tahun berjalan</p>
-                        </div>
-                        <span id="outletKontrakYear" class="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200"></span>
-                    </div>
-
-                    <div class="flex items-center gap-2">
-                        <select id="filterOutletKontrakSales" onchange="filterOutletKontrak()" class="hidden flex-1 bg-white border border-slate-200 rounded-lg px-2 py-2 text-xs text-slate-700 font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500">
-                            <option value="">Semua Sales</option>
-                        </select>
-                    </div>
-
-                    <div class="relative">
-                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                            </svg>
-                        </span>
-                        <input type="text" id="searchOutletKontrakInput" oninput="filterOutletKontrak()" placeholder="Cari nama outlet..."
-                               class="w-full pl-9 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 shadow-sm transition">
-                    </div>
-
-                    <div class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
-                        <div style="overflow-x:auto; -webkit-overflow-scrolling:touch;">
-                            <table class="w-full text-left border-collapse text-[10px]" style="min-width:760px;">
-                                <thead>
-                                    <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
-                                        <th class="p-2.5 font-bold">Outlet</th>
-                                        <th class="p-2.5 font-bold">Periode</th>
-                                        <th class="p-2.5 font-bold text-right">Target</th>
-                                        <th class="p-2.5 font-bold text-right">Actual</th>
-                                        <th class="p-2.5 font-bold text-right">Gap</th>
-                                        <th class="p-2.5 font-bold text-right">%</th>
-                                        <th class="p-2.5 font-bold text-right">Point Trip</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="listOutletKontrakTableBody">
-                                    <tr>
-                                        <td colspan="3" class="text-slate-400 text-center py-6">Mengambil data dari DATA OUTLET BWS...</td>
-                                    </tr>
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-
-                    <p class="text-[10px] text-slate-400 text-center">Klik baris outlet untuk melihat detail pencapaian dan Point Trip.</p>
-                </div>
-
                 <!-- ADMIN - DATA OUTLET BWS -->
                 <div id="tabOutletBWS" class="tab-content hidden space-y-3">
                     <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-200 pb-2">
@@ -4966,7 +4893,7 @@ select.select2-hidden-accessible { width: 1px !important; max-width: 1px !import
         }
 
         function globalRefreshStillLoading() {
-            return !!(riwayatLoading || monitoringLoading || kontrakLoading || pencapaianLoading || outletBWSLoading || inputMasterLoading || tambahCustomerLoading || pricelistLoading || pesananOutletLoading || notificationLoading);
+            return !!(riwayatLoading || monitoringLoading || pencapaianLoading || outletBWSLoading || inputMasterLoading || tambahCustomerLoading || pricelistLoading || pesananOutletLoading || notificationLoading);
         }
 
         function finishGlobalRefreshIfReady(startedAt) {
@@ -4994,7 +4921,6 @@ select.select2-hidden-accessible { width: 1px !important; max-width: 1px !import
             run(function(){ loadRiwayat(true, true); });
             run(function(){ loadTagihan(true, true); });
             run(function(){ loadMonitoring(true, true); });
-            run(function(){ loadOutletKontrak(true, true); });
             run(function(){ loadOutletBWSAdmin(true, true); });
             run(function(){ loadTambahCustomer(true, true); });
             run(function(){ loadPricelist(true, true); });
@@ -5388,7 +5314,6 @@ select.select2-hidden-accessible { width: 1px !important; max-width: 1px !import
         let selectedRiwayatStatus = {};
         const RIWAYAT_PAGE_SIZE = 60;
         let monitoringLoading = false;
-        let kontrakLoading = false;
         let pencapaianLoading = false;
             // Preferensi tampilan Riwayat; Pencapaian Sales selalu memakai tabel.
         let riwayatViewMode = 'chart';
@@ -5471,8 +5396,6 @@ select.select2-hidden-accessible { width: 1px !important; max-width: 1px !import
             const tabApproval = document.getElementById('tabApproval');
             if (navApproval) navApproval.classList.toggle('hidden', !canApprovalMenu);
             if (tabApproval && !canApprovalMenu) tabApproval.classList.add('hidden');
-            const filterOutletKontrakSales = document.getElementById('filterOutletKontrakSales');
-            if (filterOutletKontrakSales) filterOutletKontrakSales.classList.toggle('hidden', !isAdminLogin);
         }
 
         function restoreAuthState() {
@@ -8780,311 +8703,6 @@ startAutoRefresh();
             });
         }
 
-        function loadOutletKontrak(forceReload, silentRefresh) {
-            const tbody = document.getElementById('listOutletKontrakTableBody');
-            const yearBadge = document.getElementById('outletKontrakYear');
-            if (!tbody) return;
-            const hasCached = Array.isArray(globalOutletKontrakData) && globalOutletKontrakData.length > 0;
-            // Task 122: cache segar 60 dtk -> tampil instan; selain itu render cache
-            // lalu tetap segarkan senyap dari server (cache lama tidak dipakai selamanya).
-            const kontrakCacheKey = 'KONTRAK2_' + sessionCacheUserKey();
-            if (!forceReload && hasCached && appLocalCacheIsFresh(kontrakCacheKey, 60000)) { renderOutletKontrakTable(globalOutletKontrakData); return; }
-            if (kontrakLoading) return;
-            kontrakLoading = true;
-            if (hasCached) renderOutletKontrakTable(globalOutletKontrakData);
-            if (!silentRefresh) {
-                if (!hasCached) tbody.innerHTML = '<tr><td colspan="7" class="text-slate-400 text-center py-6">Mengambil data...</td></tr>';
-                showLoading(true);
-            }
-            google.script.run.withSuccessHandler(function(res) {
-                kontrakLoading = false;
-                if (!silentRefresh) showLoading(false);
-                if (!res || !res.success) { tbody.innerHTML = `<tr><td colspan="7" class="text-red-500 text-center py-6">${(res && res.error) || 'Gagal memuat data.'}</td></tr>`; return; }
-                globalOutletKontrakData = res.data || [];
-                appLocalCacheSet('KONTRAK2_' + sessionCacheUserKey(), globalOutletKontrakData);
-                if (yearBadge) yearBadge.textContent = 'Tahun ' + (res.year || new Date().getFullYear());
-                filterOutletKontrak();
-            }).withFailureHandler(function(err) {
-                kontrakLoading = false;
-                if (!silentRefresh) showLoading(false);
-                tbody.innerHTML = `<tr><td colspan="7" class="text-red-500 text-center py-6">${escapeHtml(err && err.message ? err.message : 'Terjadi kesalahan.')}</td></tr>`;
-            }).getOutletKontrakData_BWS(currentUser || 'Admin', currentUsernameInput || 'admin', window._adminAlias || ''); // Task 122
-        }
-
-        function filterOutletKontrak() {
-            const keyword = (document.getElementById('searchOutletKontrakInput').value || '').toLowerCase().trim();
-            const salesSelect = document.getElementById('filterOutletKontrakSales');
-            const isAdminKontrak = !!(currentUsernameInput && currentUsernameInput.toLowerCase() === 'admin');
-            if (salesSelect) salesSelect.classList.toggle('hidden', !isAdminKontrak);
-            const previousSales = salesSelect ? String(salesSelect.value || '').trim().toUpperCase() : '';
-            if (salesSelect && isAdminKontrak) {
-                const salesValues = [...new Set(globalOutletKontrakData.map(function(item){ return String(item && item.dsr || '').trim(); }).filter(Boolean))].sort(function(a,b){ return a.localeCompare(b,'id'); });
-                salesSelect.innerHTML = '<option value="">Semua Sales</option>' + salesValues.map(function(v){ return '<option value="'+escapeHtml(v)+'">'+escapeHtml(v)+'</option>'; }).join('');
-                if (salesValues.some(function(v){ return v.toUpperCase() === previousSales; })) {
-                    const matched = salesValues.find(function(v){ return v.toUpperCase() === previousSales; });
-                    salesSelect.value = matched;
-                }
-                // Task 157: gabung roster semua area agar filter menampilkan SEMUA sales.
-                loadDsrRoster157(function() {
-                    const mergedVals157 = mergeDsrRoster157(salesValues);
-                    const keepK157 = String(salesSelect.value || '');
-                    salesSelect.innerHTML = '<option value="">Semua Sales</option>' + mergedVals157.map(function(v){ return '<option value="'+escapeHtml(v)+'">'+escapeHtml(v)+'</option>'; }).join('');
-                    const keepKUp157 = keepK157.toUpperCase();
-                    if (keepKUp157) {
-                        for (var ki157 = 0; ki157 < mergedVals157.length; ki157++) {
-                            if (String(mergedVals157[ki157]).toUpperCase() === keepKUp157) { salesSelect.value = mergedVals157[ki157]; break; }
-                        }
-                    }
-                });
-            }
-            const selectedSales = salesSelect ? String(salesSelect.value || '').trim().toUpperCase() : '';
-            const filtered = globalOutletKontrakData.filter(item =>
-                String(item.outlet || '').toLowerCase().includes(keyword) &&
-                (!selectedSales || String(item.dsr || '').trim().toUpperCase() === selectedSales)
-            );
-
-            renderOutletKontrakTable(filtered);
-        }
-
-        function renderOutletKontrakTable(data) {
-            const kontrakTab = document.getElementById('tabOutletKontrak');
-            const isKontrakAdmin = currentUsernameInput && currentUsernameInput.toLowerCase() === 'admin';
-            if (kontrakTab) kontrakTab.classList.toggle('non-admin-login', !isKontrakAdmin);
-
-            const tbody = document.getElementById('listOutletKontrakTableBody');
-
-            if (!tbody) return;
-
-            if (!data || data.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="7" class="text-slate-400 text-center py-8">Belum ada data Outlet Kontrak.</td></tr>';
-                return;
-            }
-
-            let html = '';
-
-            data.forEach((item, index) => {
-                const pct = Number(item.percentage) || 0;
-                const pctClass = pct >= 100
-                    ? 'text-emerald-700 bg-emerald-50 border-emerald-200'
-                    : pct >= 80
-                        ? 'text-amber-700 bg-amber-50 border-amber-200'
-                        : 'text-red-600 bg-red-50 border-red-200';
-
-                const gapClass = (Number(item.gap) || 0) <= 0
-                    ? 'text-emerald-700'
-                    : 'text-slate-700';
-
-                const encoded = encodeURIComponent(JSON.stringify({
-                    outlet: item.outlet,
-                    custCode: item.custCode,
-                    start: item.start,
-                    end: item.end
-                }));
-
-                const rowBg = index % 2 === 0 ? 'bg-white' : 'bg-slate-50/40';
-
-                html += `
-                    <tr class="${rowBg} border-b border-slate-100 hover:bg-emerald-50/60 cursor-pointer transition"
-                        onclick="tampilkanDetailOutletKontrak('${encoded}')">
-                        <td class="p-2.5">
-                            <div class="font-bold text-slate-800">${escapeHtml(item.outlet || '-')}</div>
-                            <div class="text-[9px] text-slate-400 mt-0.5">${escapeHtml(item.channel || '-')}${item.custCode ? ' • ' + item.custCode : ''}</div>
-                        </td>
-                        <td class="p-2.5 text-slate-600 whitespace-nowrap">${escapeHtml(item.start || '-')} s/d ${escapeHtml(item.end || '-')}</td>
-                        <td class="p-2.5 text-right font-semibold text-slate-700">${formatNumberID(item.target, 1)}</td>
-                        <td class="p-2.5 text-right font-bold text-emerald-700">${formatNumberID(item.actual, 1)}</td>
-                        <td class="p-2.5 text-right font-semibold ${gapClass}">${formatNumberID(item.gap, 1)}</td>
-                        <td class="p-2.5 text-right">
-                            <span class="inline-flex items-center px-2 py-0.5 rounded-full border text-[9px] font-bold ${pctClass}">
-                                ${formatPercentID(pct)}
-                            </span>
-                        </td>
-                        <td class="p-2.5 text-right font-bold text-indigo-700">${formatNumberID(item.totalPoint, 2)}</td>
-                    </tr>
-                `;
-            });
-
-            tbody.innerHTML = html;
-        }
-
-        function tampilkanDetailOutletKontrak(encodedData) {
-            setDetailModalNoFooter();
-            let data;
-            try {
-                data = JSON.parse(decodeURIComponent(encodedData));
-            } catch (e) {
-                showModal('Error', 'Data detail Outlet Kontrak tidak valid.');
-                return;
-            }
-
-            const item = globalOutletKontrakData.find(x =>
-                String(x.outlet || '').trim().toLowerCase() === String(data.outlet || '').trim().toLowerCase() &&
-                String(x.custCode || '').trim().toLowerCase() === String(data.custCode || '').trim().toLowerCase() &&
-                String(x.start || '') === String(data.start || '') &&
-                String(x.end || '') === String(data.end || '')
-            );
-
-            if (!item) {
-                showModal('Informasi', 'Detail Outlet Kontrak tidak ditemukan.');
-                return;
-            }
-
-            const pct = Number(item.percentage) || 0;
-            const gap = Number(item.gap) || 0;
-
-            let categoryHtml = '';
-
-            if (item.pointByCategory && item.pointByCategory.length > 0) {
-                categoryHtml = `
-                    <div class="mt-3 border border-slate-200 rounded-xl overflow-hidden">
-                        <div class="px-3 py-2.5 bg-slate-50 border-b border-slate-200">
-                            <div class="font-bold text-slate-700 text-xs">Point Trip Tahun Berjalan</div>
-                            <div class="text-[9px] text-slate-400 mt-0.5"></div>
-                        </div>
-                        <div class="overflow-x-auto">
-                            <table class="w-full text-[10px]">
-                                <thead>
-                                    <tr class="bg-white border-b border-slate-200 text-slate-500">
-                                        <th class="p-2 text-left font-bold">Kategori</th>
-                                        <th class="p-2 text-right font-bold">Volume</th>
-                                        <th class="p-2 text-right font-bold">Karton</th>
-                                        <th class="p-2 text-right font-bold">Point</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                `;
-
-                item.pointByCategory.forEach(function(row, idx) {
-                    const divText = row.divisor === 9.6 ? '/ 9,6' : row.divisor === 12 ? '/ 12' : '-';
-
-                    categoryHtml += `
-                        <tr class="${idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/40'} border-b border-slate-100">
-                            <td class="p-2 font-medium text-slate-700">${row.kategori}</td>
-                            <td class="p-2 text-right text-slate-600">${formatNumberID(row.volume, 1)}</td>
-                            <td class="p-2 text-right text-slate-600">${formatNumberID(row.karton, 2)} <span class="text-[8px] text-slate-400">${divText}</span></td>
-                            <td class="p-2 text-right font-bold text-indigo-700">${formatNumberID(row.point, 2)}</td>
-                        </tr>
-                    `;
-                });
-
-                // Task 141/143/144: baris TOTAL + Target per Tiket + Target Tiket +
-                // Tiket yang Diperoleh (Target per Tiket = kolom Target Point DATA
-                // OUTLET BWS; bila tidak ada di sheet, DEFAULT 1.800).
-                // Task 149 (v156): backend v149 - Target Point outlet menyesuaikan
-                // CHANNEL OUTLET dengan Channel kolom B DATA TRIP BWS: MCO/BP ->
-                // kolom E baris MCO; PCO/CAS -> kolom E baris PCO; kosong/tak cocok
-                // -> perilaku lama (kolom Target Point DATA OUTLET BWS / default).
-                // Divisor per kategori tetap mengikuti channel kolom B (MCO /9.6,
-                // PCO /12).
-                const tVolK136 = item.pointByCategory.reduce(function(a136, r136) { return a136 + (Number(r136.volume) || 0); }, 0);
-                const tKarK136 = item.pointByCategory.reduce(function(a136, r136) { return a136 + (Number(r136.karton) || 0); }, 0);
-                const tpK136 = Number(item.targetPoint) || 0;
-                const ttK136 = Number(item.targetTiket) || 0;
-                const tiketOkK136 = tpK136 > 0;
-                // Task 145-e (v150): teks catatan "Simulasi Tiket Trip: ..." dihapus
-                // (user: "Hilangkan tulisan ini") - status & persentase syarat cukup
-                // lewat popup pada box "Tiket yang Diperoleh" (Task 145/145-d).
-                var keyPersenK145 = '';
-                // Task 151 (v158): kolom F DATA TRIP BWS kosong utk kedua grup
-                // (backend v150: khususWajib false pada mco & pco) -> kartu
-                // "Tiket yang Diperoleh" TIDAK clickable (tanpa chevron/hint
-                // "Ketuk: % MCO & PCO") karena popup persentase tidak akan
-                // muncul (gate di bukaPopupTiketPersen145). Cache lama tanpa
-                // field khususWajib -> perilaku lama (tetap clickable).
-                var khususAktifK151 = true;
-                if (tiketOkK136) {
-                    const syK144 = item.tiketSyarat;
-                    const syAdaK144 = syK144 && typeof syK144 === 'object' && syK144.mco && syK144.pco;
-                    if (syAdaK144) {
-                        keyPersenK145 = registerTiketPersen145(syK144, Number(item.totalTiket) || 0, String(item.outlet || ''), kontrakFormatTanggalID(item.start) + ' sd ' + kontrakFormatTanggalID(item.end));
-                        khususAktifK151 = !(syK144.mco.khususWajib === false && syK144.pco.khususWajib === false);
-                    }
-                }
-                categoryHtml += `
-                                <tr class="bg-slate-50 border-t-2 border-slate-200">
-                                    <td class="p-2 font-bold text-slate-700">Total</td>
-                                    <td class="p-2 text-right font-bold text-slate-700">${formatNumberID(tVolK136, 1)}</td>
-                                    <td class="p-2 text-right font-bold text-slate-700">${formatNumberID(tKarK136, 2)}</td>
-                                    <td class="p-2 text-right font-extrabold text-indigo-700">${formatNumberID(item.totalPoint, 2)}</td>
-                                </tr>
-                                </tbody>
-                            </table>
-                        </div>
-                        <!-- Task 145-g (v152): box "Target per Tiket" dihapus (user:
-                             "saya ingin hilangkan Target per tiket") - grid kini 2 kolom
-                             (Target Tiket + Tiket yang Diperoleh). tpK136 tetap dipakai
-                             utk tiketOkK136 (validasi Target Point) & registrasi popup. -->
-                        <div class="px-3 py-3 border-t border-slate-200 bg-white grid grid-cols-2 gap-2">
-                            <div class="rounded-lg border border-indigo-200 p-2 bg-indigo-50">
-                                <div class="text-[9px] font-semibold text-indigo-600">Target Tiket</div>
-                                <div class="text-sm font-bold text-indigo-800">${ttK136 > 0 ? formatNumberID(ttK136, 2) : '-'}</div>
-                            </div>
-                            <div class="rounded-lg border border-amber-200 p-2 bg-amber-50${khususAktifK151 ? ' cursor-pointer select-none hover:border-amber-300 hover:shadow-sm transition' : ''}"${khususAktifK151 ? ` role="button" tabindex="0" title="Ketuk untuk melihat persentase Power + Ultimate (MCO) & Magnatec + Edge (PCO)" aria-label="Ketuk untuk melihat persentase Power + Ultimate (MCO) dan Magnatec + Edge (PCO)" onclick="bukaPopupTiketPersen145('${keyPersenK145 || ''}')" onkeydown="tiketPersenKey145(event,'${keyPersenK145 || ''}')"` : ''}>
-                                <div class="flex items-center justify-between gap-1">
-                                    <div class="text-[9px] font-semibold text-amber-600">Tiket yang Diperoleh</div>
-                                    ${khususAktifK151 ? `<svg class="w-3 h-3 text-amber-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>` : ''}
-                                </div>
-                                <div class="text-sm font-extrabold text-amber-800">${tiketOkK136 ? String(Number(item.totalTiket) || 0) + ' Tiket' : '-'}</div>
-                                ${khususAktifK151 ? `<div class="text-[8px] font-semibold text-amber-500 mt-0.5">Ketuk: % MCO & PCO</div>` : ''}
-                            </div>
-                        </div>
-                    </div>
-                `;
-            } else {
-                categoryHtml = `
-                    <div class="mt-3 p-3 rounded-xl bg-slate-50 border border-slate-200 text-[10px] text-slate-400 text-center">
-                        Belum ada Point Trip untuk tahun berjalan.
-                    </div>
-                `;
-            }
-
-            const messageHtml = `
-                <div class="space-y-3">
-                    <div class="rounded-xl bg-gradient-to-r from-slate-900 to-emerald-900 text-white p-3">
-                        <div class="text-[9px] uppercase tracking-wider text-emerald-300 font-bold">Outlet Kontrak</div>
-                        <div class="text-sm font-bold mt-1">${item.outlet}</div>
-                        <div class="text-[9px] text-slate-300 mt-1">${item.start} s/d ${item.end} • Channel ${escapeHtml(item.channel || '-')}</div>
-                    </div>
-
-                    <div class="grid grid-cols-3 gap-2">
-                        <div class="rounded-xl border border-slate-200 p-2.5 bg-white">
-                            <div class="text-[9px] text-slate-400">Target</div>
-                            <div class="text-sm font-bold text-slate-800 mt-1">${formatNumberID(item.target, 1)}</div>
-                        </div>
-                        <div class="rounded-xl border border-emerald-200 p-2.5 bg-emerald-50">
-                            <div class="text-[9px] text-emerald-600">Actual</div>
-                            <div class="text-sm font-bold text-emerald-800 mt-1">${formatNumberID(item.actual, 1)}</div>
-                        </div>
-                        <div class="rounded-xl border border-slate-200 p-2.5 bg-white">
-                            <div class="text-[9px] text-slate-400">Gap</div>
-                            <div class="text-sm font-bold ${gap <= 0 ? 'text-emerald-700' : 'text-red-600'} mt-1">${formatNumberID(gap, 1)}</div>
-                        </div>
-                    </div>
-
-                    <div>
-                        <div class="flex justify-between items-center mb-1.5">
-                            <span class="text-[10px] font-bold text-slate-600">Pencapaian Volume Kontrak berdasarkan Periode Mulai sampai Akhir</span>
-                            <span class="text-[10px] font-bold text-slate-700">${formatPercentID(pct)}</span>
-                        </div>
-                        <div class="h-2.5 rounded-full bg-slate-100 overflow-hidden">
-                            <div class="h-full rounded-full ${pct >= 100 ? 'bg-emerald-600' : pct >= 80 ? 'bg-amber-500' : 'bg-red-500'}"
-                                 style="width:${Math.min(Math.max(pct, 0), 100)}%"></div>
-                        </div>
-                    </div>
-
-                    ${categoryHtml}
-                </div>
-            `;
-
-            document.getElementById('modalTitle').textContent = 'DETAIL OUTLET KONTRAK';
-            document.getElementById('modalSubtitle').textContent = item.outlet + ' • Tahun ' + (new Date().getFullYear());
-            document.getElementById('modalBody').innerHTML = messageHtml;
-            document.getElementById('customModal').style.display = 'flex';
-            document.getElementById('modalCancelBtn').style.display = 'none';
-            document.getElementById('modalOkBtn').style.display = 'none';
-        }
-
-
         function formatRupiahPencapaian(value) {
             return 'Rp ' + Number(value || 0).toLocaleString('id-ID', {maximumFractionDigits: 0});
         }
@@ -11091,7 +10709,6 @@ startAutoRefresh();
                 'tabTagihan',
                 'tabPencapaian',
                 'tabMonitoring',
-                'tabOutletKontrak',
                 'tabOutletBWS',
                 'tabTambahCustomer',
                 'tabPricelist',
@@ -11130,8 +10747,6 @@ startAutoRefresh();
                 try { loadPencapaianSalesFilter(); } catch (ePsf) {}
             } else if (activeTab === 'tabMonitoring') {
                 loadMonitoring(true, true);
-            } else if (activeTab === 'tabOutletKontrak') {
-                loadOutletKontrak(true, true);
             } else if (activeTab === 'tabOutletBWS') {
                 loadOutletBWSAdmin(true, true);
             } else if (activeTab === 'tabTambahCustomer') {
@@ -12266,7 +11881,6 @@ startAutoRefresh();
             // Halaman lain diantrikan dengan jeda agar tidak berebut koneksi dengan bootstrap login.
             run(function(){ loadMonitoring(false, true); }, 300);
             run(function(){ loadPricelist(false, true); }, 600);
-            run(function(){ loadOutletKontrak(false, true); }, 900);
             run(function(){ loadTambahCustomer(false, true); }, 1200);
             run(function(){ loadPesananOutlet(false, true); }, 1500);
             // Task 43: panaskan data Approval di latar belakang (sesi privileged).
@@ -12307,7 +11921,7 @@ startAutoRefresh();
         }
 
         // Task 61: item nav yang berada di dalam submenu (kelas submenu wajib dipertahankan).
-        const SIDEBAR_SUBMENU_NAVS = {input:true,riwayat:true,tagihan:true,pesananoutlet:true,approval:true,pencapaian:true,monitoring:true,outletkontrak:true,outletbws:true,harganett:true,produkbyoutlet:true,pengumumanadmin:true,generateoutlet:true};
+        const SIDEBAR_SUBMENU_NAVS = {input:true,riwayat:true,tagihan:true,pesananoutlet:true,approval:true,pencapaian:true,monitoring:true,outletbws:true,harganett:true,produkbyoutlet:true,pengumumanadmin:true,generateoutlet:true};
 
         // Task 62: dukungan tombol kembali browser / nav mobile — tiap perpindahan
         // tab dicatat ke history; tombol kembali membuka tab sebelumnya (bukan
@@ -12321,8 +11935,9 @@ startAutoRefresh();
             // Task 43: Approval hanya untuk admin / akun tanpa nama sales.
             const canApprovalMenu = isAdminLogin || String(currentUser || '').trim() === '';
             if (tab === 'approval' && !canApprovalMenu) { applyRoleVisibility(); return; }
-            const tabMap = {home:'tabHome',input:'tabInput',riwayat:'tabRiwayat',approval:'tabApproval',tagihan:'tabTagihan',pencapaian:'tabPencapaian',monitoring:'tabMonitoring',outletkontrak:'tabOutletKontrak',outletbws:'tabOutletBWS',tambahcustomer:'tabTambahCustomer',pricelist:'tabPricelist',harganett:'tabHargaNett',pesananoutlet:'tabPesananOutlet',produkbyoutlet:'tabProdukOutlet',pengumumanadmin:'tabPengumumanAdmin',generateoutlet:'tabGenerateOutlet',noobytvd:'tabNoobyTVD'};
-            const navMap = {home:'navHome',input:'navInput',riwayat:'navRiwayat',approval:'navApproval',tagihan:'navTagihan',pencapaian:'navPencapaian',monitoring:'navMonitoring',outletkontrak:'navOutletKontrak',outletbws:'navOutletBWS',tambahcustomer:'navTambahCustomer',pricelist:'navPricelist',harganett:'navHargaNett',pesananoutlet:'navPesananOutlet',produkbyoutlet:'navProdukOutlet',pengumumanadmin:'navPengumumanAdmin',generateoutlet:'navGenerateOutlet',noobytvd:'navNoobyTVD'};
+            const tabMap = {home:'tabHome',input:'tabInput',riwayat:'tabRiwayat',approval:'tabApproval',tagihan:'tabTagihan',pencapaian:'tabPencapaian',monitoring:'tabMonitoring',outletbws:'tabOutletBWS',tambahcustomer:'tabTambahCustomer',pricelist:'tabPricelist',harganett:'tabHargaNett',pesananoutlet:'tabPesananOutlet',produkbyoutlet:'tabProdukOutlet',pengumumanadmin:'tabPengumumanAdmin',generateoutlet:'tabGenerateOutlet',noobytvd:'tabNoobyTVD'};
+            const navMap = {home:'navHome',input:'navInput',riwayat:'navRiwayat',approval:'navApproval',tagihan:'navTagihan',pencapaian:'navPencapaian',monitoring:'navMonitoring',outletbws:'navOutletBWS',tambahcustomer:'navTambahCustomer',pricelist:'navPricelist',harganett:'navHargaNett',pesananoutlet:'navPesananOutlet',produkbyoutlet:'navProdukOutlet',pengumumanadmin:'navPengumumanAdmin',generateoutlet:'navGenerateOutlet',noobytvd:'navNoobyTVD'};
+            if (!tabMap[tab]) tab = 'home'; // Guard: tab lama/tidak dikenal (mis. riwayat history browser) -> kembali ke Beranda
             Object.keys(tabMap).forEach(function(key){
                 const el=document.getElementById(tabMap[key]);
                 if(!el) return;
@@ -12361,7 +11976,7 @@ startAutoRefresh();
             // Task 61: grup induk ikut aktif & submenu terbuka otomatis sesuai tab yang dipilih.
             const SIDEBAR_GROUP_MAP = {
                 navPemesananGroup: ['input','riwayat','tagihan','pesananoutlet','approval'],
-                navPencapaianGroup: ['pencapaian','monitoring','outletkontrak','outletbws'],
+                navPencapaianGroup: ['pencapaian','monitoring','outletbws'],
                 navLainnyaGroup: ['harganett','produkbyoutlet','pengumumanadmin','generateoutlet']
             };
             Object.keys(SIDEBAR_GROUP_MAP).forEach(function(gid){
@@ -12377,7 +11992,6 @@ if(tab==='approval')loadApproval(false, true);
 if(tab==='tagihan')loadTagihan(false, true);
             if(tab==='pencapaian'){ pencapaianNoteUserBusy152_(3000); if (__pencapaianDataStale === true) { loadPencapaianSales(true, true, true); } else { loadPencapaianSales(false, true); } } // Task 100: setelah perubahan data di halaman lain, buka tab Pencapaian memuat ulang penuh. Task 152 (v160): buka tab = aktivitas user, prefetch ditunda
             if(tab==='monitoring')loadMonitoring(false, true);
-            if(tab==='outletkontrak')loadOutletKontrak(false, true);
             if(tab==='outletbws')loadOutletBWSAdmin(false, true);
             if(tab==='tambahcustomer')loadTambahCustomer(false, true);
             if(tab==='noobytvd')loadNoobyTVD(true, true); // Task 109/111: List NOO TVD (refresh senyap agar status terdaftar selalu segar)
@@ -14358,7 +13972,6 @@ button{ -webkit-tap-highlight-color:transparent }
 #tabInput>h2,
 #tabRiwayat>div:first-child,
 #tabMonitoring>div:first-child,
-#tabOutletKontrak>div:first-child,
 #tabOutletBWS>div:first-child,
 #tabTambahCustomer>div:first-child,
 #tabPricelist>div:first-child,
@@ -14674,7 +14287,6 @@ button{ -webkit-tap-highlight-color:transparent }
   #tabInput>h2,
   #tabRiwayat>div:first-child,
   #tabMonitoring>div:first-child,
-  #tabOutletKontrak>div:first-child,
   #tabOutletBWS>div:first-child,
   #tabTambahCustomer>div:first-child,
   #tabPricelist>div:first-child,
@@ -14683,7 +14295,7 @@ button{ -webkit-tap-highlight-color:transparent }
     padding-bottom:10px!important;
   }
   #tabInput input,#tabInput select,#tabInput textarea,
-  #searchRiwayatInput,#searchMonitoringInput,#searchOutletKontrakInput,
+  #searchRiwayatInput,#searchMonitoringInput,
   #filterQuarterSelect,#filterPricelistUpdate{
     min-height:43px!important;
   }
@@ -14872,7 +14484,6 @@ button{ -webkit-tap-highlight-color:transparent }
   #tabInput button,
   #tabRiwayat button,
   #tabMonitoring button,
-  #tabOutletKontrak button,
   #tabOutletBWS button,
   #tabPricelist button,
   #tabTambahCustomer button,
@@ -17218,43 +16829,6 @@ function bukaInvoiceTagihan(idInput) {
   #leftNav.app-sidebar{
     top:58px!important;
     z-index:900!important;
-  }
-}
-</style>
-<style id="contract-table-no-lock-final">
-/* TAB KONTRAK: jangan kunci tinggi/scroll vertikal container tabel. */
-#tabOutletKontrak,
-#tabOutletKontrak .bg-white.border.rounded-xl.shadow-sm,
-#tabOutletKontrak .bg-white.border.rounded-xl.shadow-sm > div {
-    max-height: none !important;
-    height: auto !important;
-    overflow-y: visible !important;
-}
-#tabOutletKontrak .bg-white.border.rounded-xl.shadow-sm > div {
-    overflow-x: auto !important;
-    -webkit-overflow-scrolling: touch;
-}
-#tabOutletKontrak table {
-    margin-bottom: 36px !important;
-}
-</style>
-<style id="contract-table-scroll-final-v2">
-#tabOutletKontrak .bg-white.border.rounded-xl.shadow-sm > div {
-  max-height: calc(100dvh - 250px) !important;
-  height: calc(100dvh - 250px) !important;
-  min-height: 180px !important;
-  overflow-y: auto !important;
-  overflow-x: auto !important;
-  -webkit-overflow-scrolling: touch !important;
-  overscroll-behavior: contain;
-  touch-action: pan-x pan-y;
-  scrollbar-gutter: stable;
-}
-#tabOutletKontrak table { min-width: 760px; }
-@media (max-width:767px){
-  #tabOutletKontrak .bg-white.border.rounded-xl.shadow-sm > div {
-    max-height: calc(100dvh - 220px) !important;
-    height: calc(100dvh - 220px) !important;
   }
 }
 </style>
