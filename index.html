@@ -4067,13 +4067,10 @@ select.select2-hidden-accessible { width: 1px !important; max-width: 1px !import
                             </div>
 
                             <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2 ui-product-entry">
+    <!-- Filter SEMUA/MCO/PCO dihilangkan: dropdown langsung menampilkan semua produk berstatus ON.
+         Varian CTM disejajarkan tepat di bawah produk aslinya (seperti Simulasi Invoice). -->
     <div class="ui-product-head">
         <label class="block text-[10px] font-bold text-slate-600 mb-1">Produk</label>
-        <div class="flex gap-1.5 mb-2 ui-product-filters">
-            <button type="button" id="btnFilterProdukAll" onclick="setProdukFilter('ALL')" class="flex-1 px-3 py-2 rounded-lg bg-emerald-700 text-white text-[10px] font-extrabold transition">SEMUA</button>
-            <button type="button" id="btnFilterProdukMCO" onclick="setProdukFilter('MCO')" class="flex-1 px-3 py-2 rounded-lg bg-white border border-slate-200 text-slate-600 text-[10px] font-extrabold transition">MCO</button>
-            <button type="button" id="btnFilterProdukPCO" onclick="setProdukFilter('PCO')" class="flex-1 px-3 py-2 rounded-lg bg-white border border-slate-200 text-slate-600 text-[10px] font-extrabold transition">PCO</button>
-        </div>
     </div>
 
     <div class="ui-product-select-wrap">
@@ -5476,28 +5473,36 @@ startAutoRefresh();
 
         let inputMasterLoading = false;
         let inputMasterLoaded = false;
-        let produkFilterType = 'ALL';
 
-        function setProdukFilter(type) {
-            produkFilterType = String(type || 'ALL').toUpperCase();
-            renderProdukDropdown();
+        // Filter produk SEMUA/MCO/PCO dihilangkan: dropdown selalu menampilkan
+        // semua produk berstatus ON (backend getListProduk hanya mengirim produk ON).
+        // Varian CTM disejajarkan tepat di bawah produk aslinya — basis nama sama
+        // dengan token "CTM" dihapus — seperti penggabungan varian pada Simulasi
+        // Invoice (_hnBaseProdukName_/Task 130), ditandai bintang kuning "★".
+        function _inputStep2BaseNamaProduk_(name) {
+            return String(name == null ? '' : name).replace(/\s*\bCTM\b\s*/gi, ' ').replace(/\s+/g, ' ').trim().toUpperCase();
         }
-
-        function updateProdukFilterButtons() {
-            const buttons = {
-                ALL: document.getElementById('btnFilterProdukAll'),
-                MCO: document.getElementById('btnFilterProdukMCO'),
-                PCO: document.getElementById('btnFilterProdukPCO')
-            };
-            Object.keys(buttons).forEach(function(key) {
-                const btn = buttons[key];
-                if (!btn) return;
-                if (produkFilterType === key) {
-                    btn.className = 'flex-1 px-3 py-2 rounded-lg bg-emerald-700 text-white text-[10px] font-extrabold transition';
-                } else {
-                    btn.className = 'flex-1 px-3 py-2 rounded-lg bg-white border border-slate-200 text-slate-600 text-[10px] font-extrabold transition';
-                }
+        function _inputStep2AdalahCtm_(name) {
+            return /\bCTM\b/i.test(String(name == null ? '' : name));
+        }
+        function _inputStep2UrutkanVarianCtm_(list) {
+            const groups = [];
+            const byBase = {};
+            (list || []).forEach(function(p) {
+                const nama = String(p.nama == null ? '' : p.nama);
+                const base = _inputStep2BaseNamaProduk_(nama);
+                if (!byBase[base]) { byBase[base] = { items: [], adaAsli: false }; groups.push(byBase[base]); }
+                byBase[base].items.push(p);
+                if (!_inputStep2AdalahCtm_(nama)) byBase[base].adaAsli = true;
             });
+            const hasil = [];
+            groups.forEach(function(g) {
+                if (!g.adaAsli) { g.items.forEach(function(p) { hasil.push(p); }); return; }
+                // Produk asli tetap di posisi pertama, varian CTM langsung di bawahnya.
+                g.items.forEach(function(p) { if (!_inputStep2AdalahCtm_(String(p.nama == null ? '' : p.nama))) hasil.push(p); });
+                g.items.forEach(function(p) { if (_inputStep2AdalahCtm_(String(p.nama == null ? '' : p.nama))) hasil.push(p); });
+            });
+            return hasil;
         }
 
         function renderProdukDropdown() {
@@ -5507,31 +5512,22 @@ startAutoRefresh();
             const previous = String(select.val() || '');
             select.empty().append('<option value="">-- Pilih Produk --</option>');
 
-            const filtered = (produkDataList || []).filter(function(p) {
-                const type = String(p.typeProduk == null ? '' : p.typeProduk)
-                    .replace(/\u00A0/g, ' ')
-                    .trim()
-                    .toUpperCase()
-                    .replace(/\s+/g, '');
-                if (produkFilterType === 'MCO') return type === 'MCO-4T' || type === 'MCO-2T';
-                if (produkFilterType === 'PCO') return type === 'PCO';
-                return true;
+            // Tanpa filter MCO/PCO: semua produk ON tampil, varian CTM
+            // disejajarkan dengan produk aslinya (nama sama tanpa token CTM).
+            const urutCtm = _inputStep2UrutkanVarianCtm_(produkDataList || []);
+
+            urutCtm.forEach(function(p) {
+                const isCtm = _inputStep2AdalahCtm_(p.nama);
+                const label = p.nama + (isCtm ? ' \u2605' : '') + ' (' + p.liter + 'L | Rp ' + Number(p.harga).toLocaleString() + ')';
+                select.append(new Option(label, p.nama));
             });
 
-            filtered.forEach(function(p) {
-                select.append(new Option(
-                    p.nama + ' (' + p.liter + 'L | Rp ' + Number(p.harga).toLocaleString() + ')',
-                    p.nama
-                ));
-            });
-
-            if (previous && filtered.some(function(p) { return String(p.nama) === previous; })) {
+            if (previous && urutCtm.some(function(p) { return String(p.nama) === previous; })) {
                 select.val(previous);
             } else {
                 select.val('');
             }
             refreshSelect2('#addItemProduk');
-            updateProdukFilterButtons();
         }
 
         function handleProdukLoaded(data) {
@@ -6263,7 +6259,6 @@ startAutoRefresh();
             onOutletChange();
             const s1=document.getElementById('inputStep1'),s2=document.getElementById('inputStep2');
             if(s1)s1.classList.remove('hidden'); if(s2)s2.classList.add('hidden');
-            produkFilterType = 'ALL';
             const p=document.getElementById('addItemProduk'); if(p){p.value='';renderProdukDropdown();}
         }
 
@@ -7216,7 +7211,7 @@ startAutoRefresh();
                             <span>Edit Informasi Customer</span>
                         </button>
                     </div>
-                    <div id="monitoringCustomerInfoBody" class="mt-2 text-[10px]"><div class="text-[9px] text-slate-400">Memuat data...</div></div>
+                    <div id="monitoringCustomerInfoBody" class="mt-2 text-[10px]"><div class="text-[9px] text-slate-400">Memuat data customer dari sheet OUTLET...</div></div>
                 </div>
                 <div class="mt-3 rounded-xl border border-slate-200 bg-white p-3">
                     <div class="text-[10px] font-extrabold text-slate-700">Pencapaian Bulanan — ${data.quarter || '-'}</div>
@@ -7282,7 +7277,7 @@ startAutoRefresh();
                 return;
             }
             globalMonitoringCustomerInfo = null;
-            body.innerHTML = '<div class="text-[9px] text-slate-400">Memuat data...</div>';
+            body.innerHTML = '<div class="text-[9px] text-slate-400">Memuat data customer dari sheet OUTLET...</div>';
             google.script.run
                 .withSuccessHandler(function(res) {
                     if (!document.getElementById('monitoringCustomerInfoBody')) return; // modal sudah ditutup/ganti isi
@@ -8019,22 +8014,24 @@ startAutoRefresh();
             (Array.isArray(dataVals) ? dataVals : []).forEach(add);
             return Object.keys(set).map(function(k) { return set[k]; }).sort(function(a, b) { return a.localeCompare(b, 'id'); });
         }
-        // Task 159/163/164/165/166: badge versi mengecek stamp backend (_BACKEND_BUILD_ = 'v162')
+        // Task 159/163/164/165/166/168: badge versi mengecek stamp backend (_BACKEND_BUILD_ = 'v162')
         // dan menandai "(LAMA - deploy Code.gs v162)" bila backend belum v162.
         // Task 163: getDamenDownloadData wajib ada di whitelist bridge Code.gs
         // (CASTROL_BRIDGE_ALLOWED_METHODS_ + fnMap) karena halaman di-host di
         // GitHub Pages memakai jalur bridge POST, bukan google.script.run native.
+        // Task 168: filter SEMUA/MCO/PCO step 2 dihilangkan; semua produk ON tampil,
+        // varian CTM disejajarkan dengan produk aslinya (seperti Simulasi Invoice).
         function checkBackendBuild159() {
             try {
                 google.script.run.withSuccessHandler(function(bSt) {
                     const b = String((bSt && bSt.build) || '').trim() || '?';
                     try { console.info('[Roster 159] build backend aktif: ' + b); } catch (eA159) {}
                     const badge = document.getElementById('verBadge159');
-                    if (badge) badge.textContent = (b === 'v162' ? 'v167 | BE ' + b : 'v167 | BE ' + b + ' (LAMA - deploy Code.gs v162)');
+                    if (badge) badge.textContent = (b === 'v162' ? 'v168 | BE ' + b : 'v168 | BE ' + b + ' (LAMA - deploy Code.gs v162)');
                 }).withFailureHandler(function() {
                     try { console.warn('[Roster 159] getBackendBuildStamp tidak tersedia - backend sangat lama. Salin Code.gs v162 ke editor lalu deploy "New version".'); } catch (eC159) {}
                     const badge = document.getElementById('verBadge159');
-                    if (badge) badge.textContent = 'v167 | BE LAMA';
+                    if (badge) badge.textContent = 'v168 | BE LAMA';
                 }).getBackendBuildStamp();
             } catch (e159) {}
         }
@@ -15272,27 +15269,7 @@ button{ -webkit-tap-highlight-color:transparent }
   order:5!important;
 }
 
-/* 3. FILTER PRODUK: SEMUA / MCO / PCO compact */
-#tabInput #btnFilterProdukAll,
-#tabInput #btnFilterProdukMCO,
-#tabInput #btnFilterProdukPCO{
-  flex:0 0 auto!important;
-  width:auto!important;
-  min-width:52px!important;
-  padding:5px 10px!important;
-  min-height:28px!important;
-  height:28px!important;
-  border-radius:8px!important;
-  font-size:9px!important;
-  line-height:1!important;
-}
-#tabInput #btnFilterProdukAll + #btnFilterProdukMCO,
-#tabInput #btnFilterProdukMCO{
-  margin-left:0!important;
-}
-#tabInput #btnFilterProdukAll ~ button{
-  flex:0 0 auto!important;
-}
+/* 3. FILTER PRODUK: SEMUA / MCO / PCO dihilangkan (dropdown menampilkan semua produk ON). */
 
 /* 4. PCS / DUS + TAMBAH ITEM: compact dan satu baris */
 #tabInput #addItemProduk{
@@ -15343,9 +15320,6 @@ button{ -webkit-tap-highlight-color:transparent }
 @media(max-width:640px){
   #leftNav .sidebar-item{min-height:40px!important;height:40px!important;padding-left:12px!important}
   #leftNav .sidebar-text{font-size:10.5px!important}
-  #tabInput #btnFilterProdukAll,
-  #tabInput #btnFilterProdukMCO,
-  #tabInput #btnFilterProdukPCO{min-width:48px!important;padding:5px 8px!important}
   #tabInput .rounded-xl.border.border-slate-200.bg-slate-50.p-3.space-y-2:has(#btnSatuanPcs){
     grid-template-columns:minmax(0,1fr) auto auto!important;
   }
@@ -15361,9 +15335,7 @@ button{ -webkit-tap-highlight-color:transparent }
 #inputStep1 > .rounded-xl.bg-slate-50.border.border-slate-200{padding-top:10px!important;}
 #inputStep1 > .rounded-xl.bg-slate-50.border.border-slate-200 > #filterInputSalesWrap{margin-top:0!important;}
 
-/* Filter produk lebih kecil dan tidak melebar berlebihan. */
-.ui-product-filters{display:flex!important;justify-content:flex-start!important;gap:6px!important;}
-.ui-product-filters button{flex:0 0 auto!important;width:auto!important;min-width:52px!important;padding:6px 11px!important;font-size:9px!important;line-height:1.1!important;border-radius:8px!important;}
+/* Filter produk SEMUA/MCO/PCO dihilangkan. */
 
 /* Qty kecil; PCS/DUS dan Tambah Item satu baris. */
 .ui-product-entry .ui-item-controls{display:flex!important;align-items:flex-end!important;gap:7px!important;}
@@ -15379,7 +15351,6 @@ button{ -webkit-tap-highlight-color:transparent }
   .ui-product-entry .ui-qty-control{width:60px!important;flex-basis:60px!important;}
   .ui-product-entry .ui-satuan-control{width:112px!important;flex-basis:112px!important;}
   .ui-product-entry .ui-add-item-btn{min-width:96px!important;padding:0 9px!important;}
-  .ui-product-filters button{min-width:48px!important;padding:6px 9px!important;}
 }
 </style>
 <script id="card-view-restore-v13">
@@ -17395,7 +17366,6 @@ function bukaInvoiceTagihan(idInput) {
     overflow:hidden!important;
     box-sizing:border-box!important;
   }
-  #inputStep2 .ui-product-entry .ui-product-filters,
   #inputStep2 .ui-product-entry #addItemProduk{
     width:100%!important;
     max-width:100%!important;
@@ -17452,7 +17422,7 @@ function bukaInvoiceTagihan(idInput) {
     box-sizing:border-box!important;
   }
 
-  /* Produk + filter */
+  /* Produk (filter SEMUA/MCO/PCO sudah dihilangkan) */
   #inputStep2 .ui-product-entry .ui-product-head{
     grid-column:1 / 3!important;
     grid-row:1!important;
@@ -17463,24 +17433,6 @@ function bukaInvoiceTagihan(idInput) {
     margin:0 0 5px!important;
     font-size:9px!important;
     line-height:13px!important;
-  }
-  #inputStep2 .ui-product-entry .ui-product-filters{
-    display:flex!important;
-    justify-content:flex-start!important;
-    gap:5px!important;
-    width:max-content!important;
-    margin:0!important;
-  }
-  #inputStep2 .ui-product-entry .ui-product-filters button{
-    flex:0 0 58px!important;
-    width:58px!important;
-    min-width:58px!important;
-    max-width:58px!important;
-    height:31px!important;
-    min-height:31px!important;
-    padding:0 5px!important;
-    font-size:9px!important;
-    box-sizing:border-box!important;
   }
 
   /* Pilih Produk */
@@ -17596,8 +17548,8 @@ function bukaInvoiceTagihan(idInput) {
 <!-- =========================================================
      STEP 2 MOBILE PRODUCT LAYOUT FINAL OVERRIDE
      UI ONLY — tidak mengubah HTML/JS/function yang sudah ada.
-     Urutan mobile:
-     SEMUA / MCO / PCO
+     Urutan mobile (filter SEMUA/MCO/PCO sudah dihilangkan):
+     Label Produk
      Pilih Produk
      Qty / Satuan / + Tambah Item
      ========================================================= -->
@@ -17620,7 +17572,7 @@ function bukaInvoiceTagihan(idInput) {
     align-items:end!important;
   }
 
-  /* BARIS 1 — SEMUA / MCO / PCO */
+  /* BARIS 1 — label Produk (filter SEMUA/MCO/PCO sudah dihilangkan) */
   #inputStep2 .ui-product-entry .ui-product-head{
     grid-column:1 / -1!important;
     grid-row:1!important;
@@ -17635,36 +17587,6 @@ function bukaInvoiceTagihan(idInput) {
     margin:0 0 5px!important;
     font-size:9px!important;
     line-height:1.2!important;
-  }
-  #inputStep2 .ui-product-entry .ui-product-filters{
-    display:grid!important;
-    grid-template-columns:repeat(3,minmax(0,1fr))!important;
-    gap:6px!important;
-    width:100%!important;
-    margin:0!important;
-    padding:0!important;
-    box-sizing:border-box!important;
-  }
-  #inputStep2 .ui-product-entry .ui-product-filters button,
-  #inputStep2 #btnFilterProdukAll,
-  #inputStep2 #btnFilterProdukMCO,
-  #inputStep2 #btnFilterProdukPCO{
-    display:flex!important;
-    align-items:center!important;
-    justify-content:center!important;
-    width:100%!important;
-    min-width:0!important;
-    max-width:none!important;
-    height:32px!important;
-    min-height:32px!important;
-    max-height:32px!important;
-    margin:0!important;
-    padding:0 6px!important;
-    box-sizing:border-box!important;
-    border-radius:8px!important;
-    font-size:9px!important;
-    line-height:1!important;
-    white-space:nowrap!important;
   }
 
   /* BARIS 2 — PILIH PRODUK full width. */
@@ -17807,13 +17729,6 @@ function bukaInvoiceTagihan(idInput) {
     column-gap:5px!important;
     row-gap:8px!important;
     padding:8px!important;
-  }
-  #inputStep2 .ui-product-entry .ui-product-filters{gap:5px!important;}
-  #inputStep2 .ui-product-entry .ui-product-filters button{
-    height:30px!important;
-    min-height:30px!important;
-    max-height:30px!important;
-    font-size:8px!important;
   }
   #inputStep2 .ui-product-entry #addItemProduk,
   #inputStep2 .ui-product-entry .ui-product-select-wrap .select2-container .select2-selection--single{
