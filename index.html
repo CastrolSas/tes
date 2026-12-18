@@ -4514,7 +4514,7 @@ select.select2-hidden-accessible { width: 1px !important; max-width: 1px !import
                             <h2 class="text-base font-bold text-slate-800">List NOO TVD</h2>
                         </div>
                         <div class="flex items-center gap-2">
-                            <span id="verBadge159" style="font-size:9px;font-weight:700;color:#64748b;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:6px;padding:2px 6px;line-height:1;">v165</span>
+                            <span id="verBadge159" style="font-size:9px;font-weight:700;color:#64748b;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:6px;padding:2px 6px;line-height:1;">v166</span>
                             <button type="button" onclick="loadNoobyTVD(true, false)" class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 text-[10px] font-extrabold shadow-sm transition">↻ Refresh</button>
                         </div>
                     </div>
@@ -7245,8 +7245,10 @@ startAutoRefresh();
         // ===== Task 164: kartu Informasi Customer (sheet OUTLET kolom I/J/M/N) di atas Pencapaian Bulanan =====
         // Data dibaca backend getOutletCustomerInfo(custCode, outletName, ...) dari sheet OUTLET:
         // Nama Owner (kolom J), Nomor telepon (kolom N), Tanggal Recruitmen (kolom I),
-        // Lokasi Outlet (kolom M). Tombol "Edit Informasi Customer" membuka form edit dan
-        // menyimpan lewat saveOutletCustomerInfo (hanya 4 kolom tsb yang ditulis).
+        // Lokasi Outlet (kolom M). Task 165: tombol "Edit Informasi Customer" membuka form
+        // yang SAMA dengan "Edit Customer" (openTambahCustomerForm) dan menyimpan lewat
+        // saveOutletCustomer; form 4 kolom lama (saveOutletCustomerInfo) hanya fallback
+        // untuk backend < v161.
         var globalMonitoringDetailData = null;
         var globalMonitoringCustomerInfo = null;
         var monitoringCustomerInfoFlash = '';
@@ -7278,7 +7280,10 @@ startAutoRefresh();
                     if (!document.getElementById('monitoringCustomerInfoBody')) return; // modal sudah ditutup/ganti isi
                     if (res && res.success) {
                         globalMonitoringCustomerInfo = res;
-                        renderMonitoringCustomerInfo(res, '');
+                        // Task 165: tampilkan flash hasil simpan (via form Edit Customer) pada kartu.
+                        const flCust165 = monitoringCustomerInfoFlash;
+                        monitoringCustomerInfoFlash = '';
+                        renderMonitoringCustomerInfo(res, flCust165);
                     } else {
                         body.innerHTML = '<div class="text-[9px] font-bold text-red-600">' + _monCustEsc_((res && res.message) ? res.message : 'Gagal memuat data customer.') + '</div>';
                     }
@@ -7319,7 +7324,38 @@ startAutoRefresh();
             if (btn) btn.classList.toggle('hidden', !(info.canEdit && Number(info.rowNumber) >= 2));
         }
 
+        // ===== Task 165: tombol "Edit Informasi Customer" membuka form yang SAMA dengan
+        // "Edit Customer" di halaman Customer (openTambahCustomerForm + saveOutletCustomer):
+        // field DAY VISIT, OUTLET, CUST.CODE, DSR, CHANNEL, TANGGAL INPUT OUTLET,
+        // NOMOR HANDPHONE (tombol Kontak), MAPS (Lokasi Saat Ini). Data baris OUTLET lengkap
+        // (headers + values) dikirim getOutletCustomerInfo (backend v161). Setelah Simpan
+        // Perubahan / Batal, user kembali ke modal DETAIL Monitoring dgn info terbaru.
+        // Bila backend lama (< v161) belum mengirim headers/values, jatuh ke form 4 kolom lama.
         function openMonitoringCustomerEdit() {
+            const info = globalMonitoringCustomerInfo;
+            if (!info || !info.found) return;
+            const canUseCustomerForm = Number(info.rowNumber) >= 2 &&
+                Array.isArray(info.headers) && info.headers.length > 0 &&
+                Array.isArray(info.values) && info.values.length > 0;
+            if (!canUseCustomerForm) {
+                openMonitoringCustomerEditLegacyForm(); // backend lama (< v161)
+                return;
+            }
+            // Struktur kolom OUTLET terbaru dari backend dipakai form.
+            globalTambahCustomerData = {
+                headers: info.headers.slice(),
+                rows: (globalTambahCustomerData && Array.isArray(globalTambahCustomerData.rows)) ? globalTambahCustomerData.rows : []
+            };
+            loadTambahCustomerFormMaster(function() {
+                window._monCustEditViaCustomerForm = true; // konteks: dibuka dari DETAIL Monitoring
+                clearDetailModalNoFooter();
+                openTambahCustomerForm(Number(info.rowNumber), info.values.slice());
+            });
+        }
+
+        // Task 165: form 4 kolom versi lama - hanya dipakai saat backend belum v161
+        // (getOutletCustomerInfo belum mengirim headers/values baris lengkap).
+        function openMonitoringCustomerEditLegacyForm() {
             const info = globalMonitoringCustomerInfo;
             if (!info || !info.found) return;
             clearDetailModalNoFooter();
@@ -7926,10 +7962,10 @@ startAutoRefresh();
             const fallback159 = function() {
                 google.script.run.withSuccessHandler(function(fl) {
                     bucket.list = Array.isArray(fl) ? fl : [];
-                    try { console.warn('[Roster 159] getAllDsrOptions TIDAK AKTIF di backend - fallback getListSalesOptions (n=' + bucket.list.length + ', ov="' + ov + '"). Deploy Code.gs v160 dgn "New version" agar dropdown berisi semua Sales sheet ACCOUNT kolom A.'); } catch (eW159) {}
+                    try { console.warn('[Roster 159] getAllDsrOptions TIDAK AKTIF di backend - fallback getListSalesOptions (n=' + bucket.list.length + ', ov="' + ov + '"). Deploy Code.gs v161 dgn "New version" agar dropdown berisi semua Sales sheet ACCOUNT kolom A.'); } catch (eW159) {}
                     flush159();
                 }).withFailureHandler(function() {
-                    try { console.error('[Roster 159] roster Sales/DSR kosong total (getAllDsrOptions & getListSalesOptions gagal/kosong). Cek koneksi atau deploy Code.gs v160 dgn "New version".'); } catch (eW159b) {}
+                    try { console.error('[Roster 159] roster Sales/DSR kosong total (getAllDsrOptions & getListSalesOptions gagal/kosong). Cek koneksi atau deploy Code.gs v161 dgn "New version".'); } catch (eW159b) {}
                     flush159();
                 }).getListSalesOptions('', String(currentUser || ''), String(currentUsernameInput || ''), ov);
             };
@@ -7955,8 +7991,8 @@ startAutoRefresh();
             (Array.isArray(dataVals) ? dataVals : []).forEach(add);
             return Object.keys(set).map(function(k) { return set[k]; }).sort(function(a, b) { return a.localeCompare(b, 'id'); });
         }
-        // Task 159/163/164: badge versi mengecek stamp backend (_BACKEND_BUILD_ = 'v160')
-        // dan menandai "(LAMA - deploy Code.gs v160)" bila backend belum v160.
+        // Task 159/163/164/165: badge versi mengecek stamp backend (_BACKEND_BUILD_ = 'v161')
+        // dan menandai "(LAMA - deploy Code.gs v161)" bila backend belum v161.
         // Task 163: getDamenDownloadData wajib ada di whitelist bridge Code.gs
         // (CASTROL_BRIDGE_ALLOWED_METHODS_ + fnMap) karena halaman di-host di
         // GitHub Pages memakai jalur bridge POST, bukan google.script.run native.
@@ -7966,11 +8002,11 @@ startAutoRefresh();
                     const b = String((bSt && bSt.build) || '').trim() || '?';
                     try { console.info('[Roster 159] build backend aktif: ' + b); } catch (eA159) {}
                     const badge = document.getElementById('verBadge159');
-                    if (badge) badge.textContent = (b === 'v160' ? 'v165 | BE ' + b : 'v165 | BE ' + b + ' (LAMA - deploy Code.gs v160)');
+                    if (badge) badge.textContent = (b === 'v161' ? 'v166 | BE ' + b : 'v166 | BE ' + b + ' (LAMA - deploy Code.gs v161)');
                 }).withFailureHandler(function() {
-                    try { console.warn('[Roster 159] getBackendBuildStamp tidak tersedia - backend sangat lama. Salin Code.gs v160 ke editor lalu deploy "New version".'); } catch (eC159) {}
+                    try { console.warn('[Roster 159] getBackendBuildStamp tidak tersedia - backend sangat lama. Salin Code.gs v161 ke editor lalu deploy "New version".'); } catch (eC159) {}
                     const badge = document.getElementById('verBadge159');
-                    if (badge) badge.textContent = 'v165 | BE LAMA';
+                    if (badge) badge.textContent = 'v166 | BE LAMA';
                 }).getBackendBuildStamp();
             } catch (e159) {}
         }
@@ -9376,7 +9412,7 @@ startAutoRefresh();
             const fallback158 = function() {
                 google.script.run.withSuccessHandler(function(fl) {
                     const flList = Array.isArray(fl) ? fl : [];
-                    try { console.warn('[Roster 159] Pencapaian: getAllDsrOptions TIDAK AKTIF/kosong - fallback getListSalesOptions (n=' + flList.length + ', ov="' + pencapaianAreaOverride() + '"). Deploy Code.gs v160 dgn "New version" agar opsi berisi semua Sales sheet ACCOUNT kolom A.'); } catch (eW159p) {}
+                    try { console.warn('[Roster 159] Pencapaian: getAllDsrOptions TIDAK AKTIF/kosong - fallback getListSalesOptions (n=' + flList.length + ', ov="' + pencapaianAreaOverride() + '"). Deploy Code.gs v161 dgn "New version" agar opsi berisi semua Sales sheet ACCOUNT kolom A.'); } catch (eW159p) {}
                     renderOpts158(flList);
                 }).withFailureHandler(function() {
                     try { console.error('[Roster 159] Pencapaian: opsi Sales kosong total (getAllDsrOptions & getListSalesOptions gagal/kosong).'); } catch (eE159p) {}
@@ -12321,7 +12357,7 @@ if(tab==='tagihan')loadTagihan(false, true);
         // (modal Account maupun pemanggil lama).
         function doLogout() {
             clearAuthState();
-            currentUser = ""; currentUsernameInput = ""; shoppingCart = []; globalRiwayatData = []; rawMonitoringDataObject = {}; globalOutletKontrakData = []; globalOutletBWSData = { headers: [], rows: [] }; outletBWSFormMaster = { sales: [], outletMap: {} }; pencapaianCache = {}; pencapaianDetailCache = {}; globalPricelistData = []; globalTambahCustomerData = { headers: [], rows: [] }; globalTambahCustomerFormMaster = { headers: [], dayVisits: [], channels: [], dsrs: [], today: '', salesName: '', isAdmin: false, newCustCode: '' }; tambahCustomerLoaded = false; globalNoobyTVDData = { headers: [], rows: [] }; noobyTVDLoaded = false; window._noobyTVDPendingRedirect = false;
+            currentUser = ""; currentUsernameInput = ""; shoppingCart = []; globalRiwayatData = []; rawMonitoringDataObject = {}; globalOutletKontrakData = []; globalOutletBWSData = { headers: [], rows: [] }; outletBWSFormMaster = { sales: [], outletMap: {} }; pencapaianCache = {}; pencapaianDetailCache = {}; globalPricelistData = []; globalTambahCustomerData = { headers: [], rows: [] }; globalTambahCustomerFormMaster = { headers: [], dayVisits: [], channels: [], dsrs: [], today: '', salesName: '', isAdmin: false, newCustCode: '' }; tambahCustomerLoaded = false; tambahCustomerFromMonitoring = false; window._monCustEditViaCustomerForm = false; globalNoobyTVDData = { headers: [], rows: [] }; noobyTVDLoaded = false; window._noobyTVDPendingRedirect = false;
             announcementDismissedThisSession = false;
             closeAnnouncementPage(true);
             document.getElementById('mainPage').classList.add('hidden');
@@ -12357,6 +12393,7 @@ if(tab==='tagihan')loadTagihan(false, true);
         let tambahCustomerFormMasterLoading = false;
         let tambahCustomerEditingRow = 0;
         let tambahCustomerEditingValues = [];
+        let tambahCustomerFromMonitoring = false; // Task 165: form customer dibuka dari tombol "Edit Informasi Customer" (DETAIL Monitoring)
 
         function _customerHeaderNormClient(v) {
             return String(v == null ? '' : v).trim().toUpperCase().replace(/[.\/_-]+/g, ' ').replace(/\s+/g, ' ').trim();
@@ -13087,6 +13124,11 @@ if(tab==='tagihan')loadTagihan(false, true);
         }
 
         function openTambahCustomerForm(rowNumber, existingValues, fromNoobyTVD) {
+            // Task 165: apakah form dibuka dari tombol "Edit Informasi Customer" di DETAIL
+            // Monitoring? Flag langsung dikonsumsi agar tidak bocor ke pembukaan form lain.
+            const monCustCtx165 = window._monCustEditViaCustomerForm === true;
+            window._monCustEditViaCustomerForm = false;
+            tambahCustomerFromMonitoring = monCustCtx165;
             const headers = globalTambahCustomerData.headers || [];
             if (!headers.length) {
                 loadTambahCustomer(true);
@@ -13209,7 +13251,13 @@ if(tab==='tagihan')loadTagihan(false, true);
                 </div>`;
 
             customerOkBtn.onclick = function() { saveTambahCustomerForm(); };
-            customerCancelBtn.onclick = function() { closeModal(); };
+            // Task 165: dari DETAIL Monitoring, tombol Batal kembali ke detail (bukan tutup modal).
+            customerCancelBtn.onclick = monCustCtx165
+                ? function() { kembaliDetailMonitoring(); }
+                : function() { closeModal(); };
+            // Task 165: pulihkan state modal DETAIL (footer disembunyikan) bila form customer
+            // dibuka tepat setelah modal DETAIL Monitoring aktif, agar Batal/Simpan selalu tampil.
+            clearDetailModalNoFooter();
             customerOkBtn.style.display = 'inline-flex';
             customerCancelBtn.style.display = 'inline-flex';
             modalCallback = null;
@@ -13236,6 +13284,9 @@ if(tab==='tagihan')loadTagihan(false, true);
         function saveTambahCustomerForm() {
             const headers = globalTambahCustomerData.headers || [];
             if (!headers.length) return;
+            // Task 165: konteks "Edit Informasi Customer" dari DETAIL Monitoring (dikonsumsi sekali).
+            const monCustCtx165 = tambahCustomerFromMonitoring === true;
+            tambahCustomerFromMonitoring = false;
             const rowNumber = Number(tambahCustomerEditingRow || 0);
             const values = tambahCustomerEditingValues.slice();
             while (values.length < headers.length) values.push('');
@@ -13276,6 +13327,15 @@ if(tab==='tagihan')loadTagihan(false, true);
                 if (res && res.success) {
                     tambahCustomerLoaded = false;
                     if (res.nextCustCode) globalTambahCustomerFormMaster.newCustCode = String(res.nextCustCode);
+                    if (monCustCtx165) {
+                        // Task 165: dari "Edit Informasi Customer" -> kembali ke DETAIL Monitoring
+                        // dgn info customer terbaru (pesan sukses tampil pada kartu Informasi Customer).
+                        globalMonitoringCustomerInfo = null;
+                        monitoringCustomerInfoFlash = (res && res.message) ? String(res.message) : 'Informasi Customer berhasil diperbarui.';
+                        monitoringCustomerReturnFromSave = true;
+                        kembaliDetailMonitoring();
+                        return;
+                    }
                     if (window._noobyTVDPendingRedirect) {
                         // Task 109: dari List NOO TVD -> simpan customer -> lanjut ke Input Order.
                         window._noobyTVDPendingRedirect = false;
@@ -13289,7 +13349,8 @@ if(tab==='tagihan')loadTagihan(false, true);
                         loadTambahCustomer(true, true);
                     }
                 } else {
-                    showModal('Gagal', res && res.message ? res.message : 'Data customer gagal disimpan.');
+                    // Task 165: dari Monitoring, setelah popup gagal ditutup kembali ke DETAIL Monitoring.
+                    showModal('Gagal', res && res.message ? res.message : 'Data customer gagal disimpan.', false, monCustCtx165 ? function() { kembaliDetailMonitoring(); } : null);
                 }
             }).withFailureHandler(function(err) {
                 showLoading(false);
@@ -13297,7 +13358,7 @@ if(tab==='tagihan')loadTagihan(false, true);
                     btn.disabled = false;
                     btn.classList.remove('opacity-50', 'cursor-not-allowed');
                 }
-                showModal('Error Sistem', err && err.message ? err.message : 'Terjadi kesalahan.');
+                showModal('Error Sistem', err && err.message ? err.message : 'Terjadi kesalahan.', false, monCustCtx165 ? function() { kembaliDetailMonitoring(); } : null);
             }).saveOutletCustomer(currentUsernameInput, currentUser, rowNumber, values);
         }
 
