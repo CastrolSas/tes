@@ -7242,13 +7242,15 @@ startAutoRefresh();
             loadMonitoringCustomerInfo(data); // Task 164
         }
 
-        // ===== Task 164: kartu Informasi Customer (sheet OUTLET kolom I/J/M/N) di atas Pencapaian Bulanan =====
+        // ===== Task 164: kartu Informasi Customer (sheet OUTLET) di atas Pencapaian Bulanan =====
         // Data dibaca backend getOutletCustomerInfo(custCode, outletName, ...) dari sheet OUTLET:
         // Nama Owner (kolom J), Nomor telepon (kolom N), Tanggal Recruitmen (kolom I),
-        // Lokasi Outlet (kolom M). Task 165: tombol "Edit Informasi Customer" membuka form
-        // yang SAMA dengan "Edit Customer" (openTambahCustomerForm) dan menyimpan lewat
-        // saveOutletCustomer; form 4 kolom lama (saveOutletCustomerInfo) hanya fallback
-        // untuk backend < v161.
+        // Lokasi Outlet (kolom M). Task 166: tampil juga Day Visit (kolom A) di bawah Nama
+        // Owner, dan Lokasi Outlet jadi tautan yang membuka Google Maps (URL kolom MAPS bila
+        // ada, bila tidak URL pencarian dgn teks/koordinat Lokasi Outlet). Task 165: tombol
+        // "Edit Informasi Customer" membuka form yang SAMA dengan "Edit Customer"
+        // (openTambahCustomerForm) dan menyimpan lewat saveOutletCustomer; form 4 kolom lama
+        // (saveOutletCustomerInfo) hanya fallback untuk backend < v161.
         var globalMonitoringDetailData = null;
         var globalMonitoringCustomerInfo = null;
         var monitoringCustomerInfoFlash = '';
@@ -7260,6 +7262,12 @@ startAutoRefresh();
             return '<div class="grid grid-cols-1 sm:grid-cols-[130px_1fr] gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5">' +
                 '<div class="text-[9px] font-extrabold uppercase tracking-wider text-slate-400">' + label + '</div>' +
                 '<div class="text-[10px] font-semibold text-slate-800 break-words">' + valueHtml + '</div></div>';
+        }
+
+        // Task 166: tautan Lokasi Outlet -> Google Maps (tab baru). href berupa URL MAPS
+        // dari sheet, atau URL pencarian Google Maps bila isinya teks alamat/koordinat.
+        function _monCustMapsLink166_(href, label) {
+            return '<a href="' + _monCustEsc_(href) + '" target="_blank" rel="noopener" class="text-emerald-700 underline break-all" title="Buka di Google Maps">' + _monCustEsc_(label) + '</a>';
         }
 
         function loadMonitoringCustomerInfo(data) {
@@ -7311,15 +7319,32 @@ startAutoRefresh();
             const phoneHtml = phone
                 ? '<a href="tel:' + _monCustEsc_(phone.replace(/[^0-9+]/g, '')) + '" class="text-emerald-700 underline">' + _monCustEsc_(phone) + '</a>'
                 : '<span class="text-slate-400">-</span>';
+            // Task 166: "Lokasi Outlet saat di klik harusnya mengarah ke peta" -
+            // prioritas: kolom MAPS berisi URL -> buka langsung; nilai Lokasi Outlet
+            // sendiri berupa URL -> buka itu; selain itu -> pencarian Google Maps
+            // memakai teks/koordinat Lokasi Outlet sebagai query.
+            const lokasiTxt166 = String(info.lokasi == null ? '' : info.lokasi).trim();
+            const mapsUrl166 = String(info.maps == null ? '' : info.maps).trim();
+            let lokasiHtml166;
+            if (/^https?:\/\//i.test(mapsUrl166)) {
+                lokasiHtml166 = _monCustMapsLink166_(mapsUrl166, lokasiTxt166 || 'Lihat Peta');
+            } else if (/^https?:\/\//i.test(lokasiTxt166)) {
+                lokasiHtml166 = _monCustMapsLink166_(lokasiTxt166, lokasiTxt166);
+            } else if (lokasiTxt166) {
+                lokasiHtml166 = _monCustMapsLink166_('https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(lokasiTxt166), lokasiTxt166);
+            } else {
+                lokasiHtml166 = '<span class="text-slate-400">-</span>';
+            }
             const val164 = function(v) { const s = String(v == null ? '' : v).trim(); return s ? _monCustEsc_(s) : '<span class="text-slate-400">-</span>'; };
             const flashHtml = flash ? '<div class="mt-2 rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-700 text-[9px] font-bold px-2.5 py-1.5">' + _monCustEsc_(flash) + '</div>' : '';
             const missing = (Array.isArray(info.missingCols) && info.missingCols.length)
                 ? '<div class="text-[8px] text-amber-600 mt-1.5">Kolom tidak ditemukan: ' + info.missingCols.map(_monCustEsc_).join(', ') + '</div>' : '';
             body.innerHTML = '<div class="space-y-1.5">' +
                 _monCustRow_('Nama Owner', val164(info.owner)) +
+                _monCustRow_('Day Visit', val164(info.dayVisit)) + // Task 166: kolom A di bawah Nama Customer
                 _monCustRow_('Nomor Telepon', phoneHtml) +
                 _monCustRow_('Tanggal Recruitmen', val164(info.recruit)) +
-                _monCustRow_('Lokasi Outlet', val164(info.lokasi)) +
+                _monCustRow_('Lokasi Outlet', lokasiHtml166) + // Task 166: klik -> Google Maps
                 '</div>' + missing + flashHtml;
             if (btn) btn.classList.toggle('hidden', !(info.canEdit && Number(info.rowNumber) >= 2));
         }
@@ -7331,6 +7356,8 @@ startAutoRefresh();
         // (headers + values) dikirim getOutletCustomerInfo (backend v161). Setelah Simpan
         // Perubahan / Batal, user kembali ke modal DETAIL Monitoring dgn info terbaru.
         // Bila backend lama (< v161) belum mengirim headers/values, jatuh ke form 4 kolom lama.
+        // Task 166: saat EDIT, field TANGGAL INPUT OUTLET readonly + backend mempertahankan
+        // semua kolom bertanggal baris OUTLET, sehingga Tanggal Recruitmen tidak berubah.
         function openMonitoringCustomerEdit() {
             const info = globalMonitoringCustomerInfo;
             if (!info || !info.found) return;
@@ -7374,19 +7401,20 @@ startAutoRefresh();
             cancelBtn.onclick = function() { kembaliDetailMonitoring(); };
             modalCallback = null;
             const hasIso = String(info.recruitIso || '').trim() !== '';
+            // Task 166: Tanggal Recruitmen tidak boleh berubah saat edit - field readonly.
             const recruitInput = hasIso
-                ? '<input type="date" id="monCustRecruit" value="' + _monCustEsc_(info.recruitIso) + '" class="w-full min-h-[42px] border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />'
-                : '<input type="text" id="monCustRecruit" value="' + _monCustEsc_(info.recruit || '') + '" placeholder="cth: 28/02/2025" class="w-full min-h-[42px] border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />';
+                ? '<input type="text" id="monCustRecruit" value="' + _monCustEsc_(info.recruitIso) + '" readonly class="w-full min-h-[42px] border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-600 bg-slate-100 focus:outline-none" />'
+                : '<input type="text" id="monCustRecruit" value="' + _monCustEsc_(info.recruit || '') + '" readonly class="w-full min-h-[42px] border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-600 bg-slate-100 focus:outline-none" />';
             document.getElementById('modalBody').innerHTML = '<div class="space-y-2.5">' +
                 '<div><label class="block text-[9px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">NAMA OWNER</label>' +
                 '<input type="text" id="monCustOwner" value="' + _monCustEsc_(info.owner || '') + '" class="w-full min-h-[42px] border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" /></div>' +
                 '<div><label class="block text-[9px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">NOMOR TELEPON</label>' +
                 '<input type="text" id="monCustPhone" value="' + _monCustEsc_(info.phone || '') + '" inputmode="tel" placeholder="cth: 0812xxxxxxx" class="w-full min-h-[42px] border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" /></div>' +
                 '<div><label class="block text-[9px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">TANGGAL RECRUITMEN</label>' + recruitInput +
-                (hasIso ? '' : '<div class="text-[8px] text-slate-400 mt-1">Nilai lama bukan format tanggal. Isi format dd/MM/yyyy atau apa adanya (disimpan apa adanya).</div>') + '</div>' +
+                '<div class="text-[8px] text-slate-400 mt-1">Tanggal Recruitmen tidak dapat diubah saat edit.</div></div>' +
                 '<div><label class="block text-[9px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">LOKASI OUTLET</label>' +
                 '<input type="text" id="monCustLokasi" value="' + _monCustEsc_(info.lokasi || '') + '" class="w-full min-h-[42px] border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" /></div>' +
-                '<div class="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-[8.5px] text-slate-500">Perubahan disimpan ke sheet OUTLET hanya pada kolom Tanggal Recruitmen (I), Nama Owner (J), Lokasi Outlet (M), dan Nomor telepon (N). Kolom lain tidak diubah.</div>' +
+                '<div class="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-[8.5px] text-slate-500">Perubahan disimpan ke sheet OUTLET hanya pada kolom Nama Owner (J), Nomor telepon (N), dan Lokasi Outlet (M). Tanggal Recruitmen (I) tidak berubah. Kolom lain tidak diubah.</div>' +
                 '<div id="monCustEditErr" class="hidden text-[10px] font-bold text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2"></div>' +
                 '</div>';
             document.getElementById('customModal').style.display = 'flex';
@@ -7962,10 +7990,10 @@ startAutoRefresh();
             const fallback159 = function() {
                 google.script.run.withSuccessHandler(function(fl) {
                     bucket.list = Array.isArray(fl) ? fl : [];
-                    try { console.warn('[Roster 159] getAllDsrOptions TIDAK AKTIF di backend - fallback getListSalesOptions (n=' + bucket.list.length + ', ov="' + ov + '"). Deploy Code.gs v161 dgn "New version" agar dropdown berisi semua Sales sheet ACCOUNT kolom A.'); } catch (eW159) {}
+                    try { console.warn('[Roster 159] getAllDsrOptions TIDAK AKTIF di backend - fallback getListSalesOptions (n=' + bucket.list.length + ', ov="' + ov + '"). Deploy Code.gs v162 dgn "New version" agar dropdown berisi semua Sales sheet ACCOUNT kolom A.'); } catch (eW159) {}
                     flush159();
                 }).withFailureHandler(function() {
-                    try { console.error('[Roster 159] roster Sales/DSR kosong total (getAllDsrOptions & getListSalesOptions gagal/kosong). Cek koneksi atau deploy Code.gs v161 dgn "New version".'); } catch (eW159b) {}
+                    try { console.error('[Roster 159] roster Sales/DSR kosong total (getAllDsrOptions & getListSalesOptions gagal/kosong). Cek koneksi atau deploy Code.gs v162 dgn "New version".'); } catch (eW159b) {}
                     flush159();
                 }).getListSalesOptions('', String(currentUser || ''), String(currentUsernameInput || ''), ov);
             };
@@ -7991,8 +8019,8 @@ startAutoRefresh();
             (Array.isArray(dataVals) ? dataVals : []).forEach(add);
             return Object.keys(set).map(function(k) { return set[k]; }).sort(function(a, b) { return a.localeCompare(b, 'id'); });
         }
-        // Task 159/163/164/165: badge versi mengecek stamp backend (_BACKEND_BUILD_ = 'v161')
-        // dan menandai "(LAMA - deploy Code.gs v161)" bila backend belum v161.
+        // Task 159/163/164/165/166: badge versi mengecek stamp backend (_BACKEND_BUILD_ = 'v162')
+        // dan menandai "(LAMA - deploy Code.gs v162)" bila backend belum v162.
         // Task 163: getDamenDownloadData wajib ada di whitelist bridge Code.gs
         // (CASTROL_BRIDGE_ALLOWED_METHODS_ + fnMap) karena halaman di-host di
         // GitHub Pages memakai jalur bridge POST, bukan google.script.run native.
@@ -8002,11 +8030,11 @@ startAutoRefresh();
                     const b = String((bSt && bSt.build) || '').trim() || '?';
                     try { console.info('[Roster 159] build backend aktif: ' + b); } catch (eA159) {}
                     const badge = document.getElementById('verBadge159');
-                    if (badge) badge.textContent = (b === 'v161' ? 'v166 | BE ' + b : 'v166 | BE ' + b + ' (LAMA - deploy Code.gs v161)');
+                    if (badge) badge.textContent = (b === 'v162' ? 'v167 | BE ' + b : 'v167 | BE ' + b + ' (LAMA - deploy Code.gs v162)');
                 }).withFailureHandler(function() {
-                    try { console.warn('[Roster 159] getBackendBuildStamp tidak tersedia - backend sangat lama. Salin Code.gs v161 ke editor lalu deploy "New version".'); } catch (eC159) {}
+                    try { console.warn('[Roster 159] getBackendBuildStamp tidak tersedia - backend sangat lama. Salin Code.gs v162 ke editor lalu deploy "New version".'); } catch (eC159) {}
                     const badge = document.getElementById('verBadge159');
-                    if (badge) badge.textContent = 'v166 | BE LAMA';
+                    if (badge) badge.textContent = 'v167 | BE LAMA';
                 }).getBackendBuildStamp();
             } catch (e159) {}
         }
@@ -9412,7 +9440,7 @@ startAutoRefresh();
             const fallback158 = function() {
                 google.script.run.withSuccessHandler(function(fl) {
                     const flList = Array.isArray(fl) ? fl : [];
-                    try { console.warn('[Roster 159] Pencapaian: getAllDsrOptions TIDAK AKTIF/kosong - fallback getListSalesOptions (n=' + flList.length + ', ov="' + pencapaianAreaOverride() + '"). Deploy Code.gs v161 dgn "New version" agar opsi berisi semua Sales sheet ACCOUNT kolom A.'); } catch (eW159p) {}
+                    try { console.warn('[Roster 159] Pencapaian: getAllDsrOptions TIDAK AKTIF/kosong - fallback getListSalesOptions (n=' + flList.length + ', ov="' + pencapaianAreaOverride() + '"). Deploy Code.gs v162 dgn "New version" agar opsi berisi semua Sales sheet ACCOUNT kolom A.'); } catch (eW159p) {}
                     renderOpts158(flList);
                 }).withFailureHandler(function() {
                     try { console.error('[Roster 159] Pencapaian: opsi Sales kosong total (getAllDsrOptions & getListSalesOptions gagal/kosong).'); } catch (eE159p) {}
@@ -13180,6 +13208,14 @@ if(tab==='tagihan')loadTagihan(false, true);
             const custCode = isEdit ? currentCust : (globalTambahCustomerFormMaster.newCustCode || '');
             const isAdminCustomerForm = String(currentUsernameInput || '').trim().toLowerCase() === 'admin';
 
+            // Task 166: "Saat Edit, Tanggal Recruitment jangan berubah" - saat EDIT field
+            // TANGGAL INPUT OUTLET (Tanggal Recruitmen) dibuat readonly, nilai asli baris
+            // ditampilkan apa adanya. Saat TAMBAH customer, tanggal tetap bisa dipilih.
+            // Backend (saveOutletCustomer v162) juga mempertahankan kolom tanggal saat edit.
+            const tanggalInputFieldHtml166 = isEdit
+                ? '<input id="tambahCustomerField_' + idxTanggalInput + '" type="text" value="' + _customerEscape(currentDate) + '" readonly class="w-full min-h-[40px] border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-600 bg-slate-100 focus:outline-none" />'
+                : '<input id="tambahCustomerField_' + idxTanggalInput + '" type="date" value="' + _customerEscape(currentDate || today) + '" class="w-full min-h-[40px] border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />';
+
             if (idxDayVisit < 0 || idxOutlet < 0 || idxCust < 0 || idxChannel < 0 || idxTanggalInput < 0 || idxPhone < 0 || idxMaps < 0 || (isAdminCustomerForm && idxDsr < 0)) {
                 showModal('Gagal', 'Ada kolom wajib form yang tidak ditemukan pada sheet OUTLET. Pastikan header DAY VISIT, OUTLET, CUST.CODE, CHANNEL, TANGGAL INPUT OUTLET, NOMOR HANDPHONE, dan MAPS tersedia.');
                 return;
@@ -13226,7 +13262,8 @@ if(tab==='tagihan')loadTagihan(false, true);
 
                         <div>
                             <label class="block text-[9px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">TANGGAL INPUT OUTLET</label>
-                            <input id="tambahCustomerField_${idxTanggalInput}" type="date" value="${_customerEscape(currentDate || today)}" class="w-full min-h-[40px] border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                            ${tanggalInputFieldHtml166}
+                            ${isEdit ? '<div class="text-[8px] text-slate-400 mt-1">Tanggal Recruitmen tidak dapat diubah saat edit.</div>' : ''}
                         </div>
 
                         <div>
